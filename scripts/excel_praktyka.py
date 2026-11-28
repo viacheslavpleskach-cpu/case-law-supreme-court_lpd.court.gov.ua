@@ -8,7 +8,8 @@
 
   python3 scripts/klasyfikatsiia.py && python3 scripts/excel_praktyka.py
 """
-import json, os
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vidstup_zviazky import korotko
 from openpyxl import Workbook
 from openpyxl.comments import Comment

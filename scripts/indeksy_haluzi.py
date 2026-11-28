@@ -8,7 +8,8 @@
 #id позиції (повний текст: python3 scripts/poshuk.py --id <id>). Позиція з двома галузями є в обох індексах.
 Запускається з scripts/storinka.py.
 """
-import collections, json, os
+import collections, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vidstup_zviazky import korotko
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

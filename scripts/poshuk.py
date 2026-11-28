@@ -18,6 +18,7 @@
 Запит: слова через пробіл (усі мають бути), * у кінці — будь-яке закінчення, "лапки" — точна фраза.
 """
 import argparse, csv, gzip, json, os, re, shlex, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vidstup_zviazky import korotko
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
