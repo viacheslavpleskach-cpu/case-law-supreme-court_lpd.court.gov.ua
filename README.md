@@ -113,3 +113,12 @@ python3 scripts/digest_sync.py                             # нові PDF дай
 ## Застереження
 
 Це неофіційна копія. Чинний текст позиції і рішення — на lpd.court.gov.ua і в ЄДРСР. Зміст дайджестів виділено автоматично: у 878 із 896 документів він є, у 18 його виділити не вдалося; у частині старих оглядів замість змісту взято заголовки з тексту.
+
+## Скіл для Claude
+
+Скіл «praktyka-vs-lpd» містить `scripts/poshuk.py` і `scripts/vidstup_zviazky.py` (у скілі — `scripts/lpd/`): у чатах клонують лише дані, а ці два скрипти копіюють зі скіла поверх клону.
+
+- `skil/SKILL.md` — текст скіла. Змінювати тут, а не карткою в чаті: під час збирання ZIP текст береться звідси.
+- `skil/zibraty.sh` — збирає ZIP скіла: `bash skil/zibraty.sh <тека для результату>`.
+- GitHub Actions (`.github/workflows/skil.yml`) після push у main, що змінює ці два скрипти або `skil/`, збирає ZIP і публікує його в Releases, якщо вміст скіла змінився. Свіжий архів: https://github.com/viacheslavpleskach-cpu/case-law-supreme-court_lpd.court.gov.ua/releases/latest/download/praktyka-vs-lpd.zip
+- Встановити: claude.ai → Customize → Skills → Upload a skill, підтвердити заміну. Сам репозиторій скіл у Claude не оновлює — цей крок ручний.
