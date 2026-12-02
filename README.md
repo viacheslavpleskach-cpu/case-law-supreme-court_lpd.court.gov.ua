@@ -116,9 +116,4 @@ python3 scripts/digest_sync.py                             # нові PDF дай
 
 ## Скіл для Claude
 
-Скіл «praktyka-vs-lpd» містить `scripts/poshuk.py` і `scripts/vidstup_zviazky.py` (у скілі — `scripts/lpd/`): у чатах клонують лише дані, а ці два скрипти копіюють зі скіла поверх клону.
-
-- `skil/SKILL.md` — текст скіла. Змінювати тут, а не карткою в чаті: під час збирання ZIP текст береться звідси.
-- `skil/zibraty.sh` — збирає ZIP скіла: `bash skil/zibraty.sh <тека для результату>`.
-- GitHub Actions (`.github/workflows/skil.yml`) після push у main, що змінює ці два скрипти або `skil/`, збирає ZIP і публікує його в Releases, якщо вміст скіла змінився. Свіжий архів: https://github.com/viacheslavpleskach-cpu/case-law-supreme-court_lpd.court.gov.ua/releases/latest/download/praktyka-vs-lpd.zip
-- Встановити: claude.ai → Customize → Skills → Upload a skill, підтвердити заміну. Сам репозиторій скіл у Claude не оновлює — цей крок ручний.
+Скіл «praktyka-vs-lpd» постачається плагіном з репозиторію sdi-tools (`skills/praktyka-vs-lpd/`): текст скіла лежить там, а `scripts/lpd/` у ньому — копії `scripts/poshuk.py` і `scripts/vidstup_zviazky.py` цього репозиторію. Скрипти змінювати тут; після push копії в sdi-tools оновлює `bash skil/onovyty-kopii.sh` (запускається в sdi-tools), і sdi-tools щодня перевіряє, чи копії не відстали.
