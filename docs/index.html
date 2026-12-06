@@ -90,7 +90,7 @@ function card(x,ps){
  const res=x.z?`<h4>Резюме</h4><p>${hl(x.z,ps)}</p><h4>Повний текст позиції</h4><p>${hl(x.x,ps)}</p>`:`<h4>Позиція</h4><p>${hl(x.x,ps)}</p>`;
  return `<details><summary><span class="date">${fd(x.d)}</span><span class="title">${hl(x.n,ps)}</span>
  <span class="meta"><span class="b r${x.r}">${R[x.r]}</span>${x.s!==R[x.r]?`<span class="b">${esc(x.s)}</span>`:`<span class="b">${esc(x.y)}</span>`}<span class="b">${esc(M.typy[x.t]||x.t)}${x.pt?': '+esc(x.pt):''}</span>${hs}${cb}${x.v?'<span class="b g">перевірено</span>':''}${x.r===5&&!x.v?`<span class="b g" title="Автоматична розмітка (модель): надійність ${esc(x.nd)}">авто · ${esc(x.nd)}</span>`:''}</span></summary>
- <div class="body">${res}${vub}${vvb}<h4>Рішення</h4><div class="docs">${docs}</div><h4>Юрисдикція · рубрики lpd</h4><p class="note">${esc(x.y)} · ${esc(x.rb.join('; '))}</p>
+ <div class="body">${res}${vub}${vvb}<h4>Рішення</h4><div class="docs">${docs}${x.dr&&x.dr.length?`<div class="note">${x.dr[0]==='ймовірно'?'Ймовірно: ':''}рішення в Базі lpd не зазначено, встановлено за оглядом ВС і звірено з ЄДРСР. ${esc(x.dr[1])}</div>`:''}</div><h4>Юрисдикція · рубрики lpd</h4><p class="note">${esc(x.y)} · ${esc(x.rb.join('; '))}</p>
  <p class="docs"><a href="https://lpd.court.gov.ua/legal-position/${x.i}" target="_blank" rel="noopener">Позиція на lpd.court.gov.ua (#${x.i})</a></p></div></details>`;
 }
 function more(){const ps=pats($('q').value);const part=cur.slice(shown,shown+PAGE);$('list').insertAdjacentHTML('beforeend',part.map(x=>card(x,ps)).join(''));shown+=part.length;$('more').hidden=shown>=cur.length}

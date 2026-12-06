@@ -14,7 +14,19 @@ DATA = os.path.join(ROOT, 'data')
 DOCS = os.path.join(ROOT, 'docs')
 
 
+def rishennia_bez_lpd():
+    """data/rishennia_bez_lpd.csv (id;sprava;data;provadzhennia;sud;sklad;doc_id;nadiinist;prymitka): рішення для позицій,
+    до яких lpd не прив'язав жодного рішення; встановлено вручну за оглядами ВС і звірено з ЄДРСР."""
+    import csv
+    p = os.path.join(DATA, 'rishennia_bez_lpd.csv')
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding='utf-8', newline='') as f:
+        return {int(x['id']): x for x in csv.DictReader(f, delimiter=';')}
+
+
 def main():
+    ruchni = rishennia_bez_lpd()
     pos = {}
     for l in open(os.path.join(DATA, 'pozytsii.jsonl'), encoding='utf-8'):
         r = json.loads(l)
@@ -37,11 +49,18 @@ def main():
         r = (pos5 if is5 else pos).get(k['id'])
         if not r:
             continue
+        man = ruchni.get(r['id']) if not r['rishennia'] else None
+        if man:
+            r = {**r, 'sud': r['sud'] or man['sud'], 'data_rishennia': r['data_rishennia'] or man['data'],
+                 'rishennia': [{'sprava': man['sprava'], 'data': man['data'], 'provadzhennia': man['provadzhennia'],
+                                'sklad': man['sklad'], 'doc_id': man['doc_id']}]}
+            k = {**k, 'sprava': k.get('sprava') or man['sprava']}
         (out5 if is5 else out).append({
             'i': r['id'], 'd': k.get('data') or r['data_rishennia'] or '', 'ms': k.get('sprava') or '', 'r': r['riven'], 's': r['sud'] or '', 'y': k['yurysdyktsiia'],
             't': k['typ'], 'pt': k.get('pidtyp') or '', 'h': k['haluz'], 'c': k['chynnist'], 'n': r['nazva'], 'x': r['tekst'],
             'z': k.get('rezyume') or '', 'p': r['poznachka'] or '', 'v': k['dzherelo'] == 'перевірено', 'nd': k.get('nadiinist') or '',
             'rb': r['rubryky'][:3],
+            'dr': [man['nadiinist'], man['prymitka']] if man else [],
             'ds': [[d.get('sprava') or '', d.get('data') or '', d.get('provadzhennia') or '', d.get('sklad') or '', d.get('doc_id') or '', 1 if d.get('vidstup') else (2 if d.get('vidstup_vid') else 0)]
                    for d in r['rishennia']],
             'vu': [[x.get('sprava') or '', x.get('data') or '', x.get('sklad') or '', x.get('sud') or '', x.get('doc_id') or '',
@@ -49,6 +68,9 @@ def main():
             'vv': [[x.get('sprava') or '', x.get('data') or '', x.get('sklad') or '', x.get('sud') or '', x.get('doc_id') or '',
                     x.get('nadiinist') or '', (x.get('pozytsii') or [''])[0]] for x in (r.get('vidstupleno_vid') or [])],
         })
+    for x in out + out5:
+        if not x['dr']:
+            del x['dr']
     out.sort(key=lambda x: (x['d'], x['i']), reverse=True)
     out5.sort(key=lambda x: (x['d'], x['i']), reverse=True)
     for x in out5:
@@ -159,7 +181,7 @@ function card(x,ps){
  const res=x.z?`<h4>Резюме</h4><p>${hl(x.z,ps)}</p><h4>Повний текст позиції</h4><p>${hl(x.x,ps)}</p>`:`<h4>Позиція</h4><p>${hl(x.x,ps)}</p>`;
  return `<details><summary><span class="date">${fd(x.d)}</span><span class="title">${hl(x.n,ps)}</span>
  <span class="meta"><span class="b r${x.r}">${R[x.r]}</span>${x.s!==R[x.r]?`<span class="b">${esc(x.s)}</span>`:`<span class="b">${esc(x.y)}</span>`}<span class="b">${esc(M.typy[x.t]||x.t)}${x.pt?': '+esc(x.pt):''}</span>${hs}${cb}${x.v?'<span class="b g">перевірено</span>':''}${x.r===5&&!x.v?`<span class="b g" title="Автоматична розмітка (модель): надійність ${esc(x.nd)}">авто · ${esc(x.nd)}</span>`:''}</span></summary>
- <div class="body">${res}${vub}${vvb}<h4>Рішення</h4><div class="docs">${docs}</div><h4>Юрисдикція · рубрики lpd</h4><p class="note">${esc(x.y)} · ${esc(x.rb.join('; '))}</p>
+ <div class="body">${res}${vub}${vvb}<h4>Рішення</h4><div class="docs">${docs}${x.dr&&x.dr.length?`<div class="note">${x.dr[0]==='ймовірно'?'Ймовірно: ':''}рішення в Базі lpd не зазначено, встановлено за оглядом ВС і звірено з ЄДРСР. ${esc(x.dr[1])}</div>`:''}</div><h4>Юрисдикція · рубрики lpd</h4><p class="note">${esc(x.y)} · ${esc(x.rb.join('; '))}</p>
  <p class="docs"><a href="https://lpd.court.gov.ua/legal-position/${x.i}" target="_blank" rel="noopener">Позиція на lpd.court.gov.ua (#${x.i})</a></p></div></details>`;
 }
 function more(){const ps=pats($('q').value);const part=cur.slice(shown,shown+PAGE);$('list').insertAdjacentHTML('beforeend',part.map(x=>card(x,ps)).join(''));shown+=part.length;$('more').hidden=shown>=cur.length}
