@@ -46,7 +46,7 @@ def main():
                  f"(основна галузь — {sum(1 for _, i in items if i == 0)}, друга — {sum(1 for _, i in items if i == 1)}). "
                  "Рядок: дата основного рішення · рівень · суд · справа (провадження) — назва позиції `#id`. "
                  "⚠ від позиції відступлено (під рядком — постанова, якою відступлено); ↺ позиція містить відступ (під рядком — постанови, від висновків яких відступлено). Повний текст і резюме: `python3 scripts/poshuk.py --id <id>` "
-                 "або сторінка https://viacheslavpleskach-cpu.github.io/case-law-supreme-court_lpd.court.gov.ua/", '']
+                 "або сторінка https://prescient-dream.github.io/#vs", '']
             for t in TYP_ORDER:
                 sub = [(k, i) for k, i in items if k['typ'] == t]
                 if not sub:
