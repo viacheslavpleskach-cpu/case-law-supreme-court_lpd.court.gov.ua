@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Дані для вкладки «Практика Верховного Суду» спільного ресурсу «Case-law: all in one» (https://prescient-dream.github.io/#vs): docs/dani.json, docs/dani_kolehii.json; docs/index.html — переадресація зі старої адреси (з 06.12.2026).
+"""Дані для вкладки «Практика Верховного Суду» спільного ресурсу «Judex» (https://prescient-dream.github.io/#vs): docs/dani.json, docs/dani_kolehii.json; docs/index.html — переадресація зі старої адреси (з 06.12.2026).
 
 Автор: В'ячеслав Плескач
 
@@ -93,7 +93,7 @@ HTML = r'''<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<title>Практика Верховного Суду — перенесено на Case-law: all in one</title>
+<title>Практика Верховного Суду — перенесено на Judex</title>
 <meta name="author" content="В'ячеслав Плескач">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://prescient-dream.github.io/#vs">
@@ -104,7 +104,7 @@ HTML = r'''<!DOCTYPE html>
 <meta http-equiv="refresh" content="1; url=https://prescient-dream.github.io/#vs">
 </head>
 <body style="font:16px/1.5 system-ui,sans-serif;padding:24px">
-<p>Сторінку перенесено на спільний ресурс <a href="https://prescient-dream.github.io/#vs">Case-law: all in one</a>.</p>
+<p>Сторінку перенесено на спільний ресурс <a href="https://prescient-dream.github.io/#vs">Judex</a>.</p>
 </body>
 </html>
 '''
