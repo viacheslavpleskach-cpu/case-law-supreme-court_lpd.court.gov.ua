@@ -138,7 +138,7 @@
 
 ### Дайджест судової практики Великої Палати Верховного Суду (01.04.2025 - 31.05.2025)
 
-18 с. · [повний зміст](../zmist/f12ea0ad15d6375b.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Daigest_VP_04_05_2025.pdf) · позицій бази: 17
+18 с. · [повний зміст](../zmist/f12ea0ad15d6375b.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Daigest_VP_04_05_2025.pdf) · позицій бази: 18
 
 - 1. Спори, що виникають із земельних правовідносин — с. 4
 - 2. Спори щодо захисту права власності — с. 5
@@ -161,7 +161,7 @@
 
 ### Зведений дайджест судової практики Великої Палати Верховного Суду за 2024 рік
 
-33 с. · [повний зміст](../zmist/7f927af879727204.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Zved_daidzhest_VP_2024.pdf) · позицій бази: 120
+33 с. · [повний зміст](../zmist/7f927af879727204.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Zved_daidzhest_VP_2024.pdf) · позицій бази: 121
 
 - 1. Справи, розглянуті з підстав існування виключної правової проблеми — с. 3
   - 1.1. Адміністративна юрисдикція — с. 3
@@ -196,7 +196,7 @@
 
 ### Дайджест судової практики Великої Палати Верховного Суду (01.11.2024 - 30.11.2024)
 
-25 с. · [повний зміст](../zmist/b4e332331fc56b47.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Daigest_VP_11_2024.pdf) · позицій бази: 20
+25 с. · [повний зміст](../zmist/b4e332331fc56b47.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Daigest_VP_11_2024.pdf) · позицій бази: 21
 
 - 1. Справи, розглянуті з підстав необхідності відступу від висновку, викладеного в раніше ухваленому рішенні Верховного Суду України — с. 4
   - 1.1. Господарська юрисдикція — с. 4
@@ -249,7 +249,7 @@
 
 ### Дайджест судової практики Великої Палати Верховного Суду за І півріччя 2024 року (01.01.2024 – 30.06.2024)
 
-19 с. · [повний зміст](../zmist/1d06436712597385.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_VP_VS_I_pivr_2024.pdf) · позицій бази: 58
+19 с. · [повний зміст](../zmist/1d06436712597385.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_VP_VS_I_pivr_2024.pdf) · позицій бази: 59
 
 - 1. Справи, розглянуті з підстав існування виключної правової проблеми — с. 3
   - 1.1. Кримінальна юрисдикція — с. 3
@@ -286,7 +286,7 @@
 
 ### Дайджест судової практики Великої Палати Верховного Суду (01.01.2024 - 31.03.2024)
 
-51 с. · [повний зміст](../zmist/f8cab8b8db335753.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/sud_pract/Daidgest_VP_VS_01_03_2024.pdf) · позицій бази: 61
+51 с. · [повний зміст](../zmist/f8cab8b8db335753.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/sud_pract/Daidgest_VP_VS_01_03_2024.pdf) · позицій бази: 62
 
 - 1. Справи, розглянуті з підстав існування виключної правової проблеми 44 — с. 4
   - 1.1. Кримінальна юрисдикція — с. 4
@@ -355,7 +355,7 @@
 
 ### Дайджест судової практики Великої Палати Верховного Суду (01.08.2023 - 31.08.2023)
 
-58 с. · [повний зміст](../zmist/905c65c827282d25.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Daidgest_08_2023.pdf) · позицій бази: 36
+58 с. · [повний зміст](../zmist/905c65c827282d25.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Daidgest_08_2023.pdf) · позицій бази: 37
 
   - 1.1. Адміністративна юрисдикція — с. 4
   - 1.2. Господарська юрисдикція — с. 7
