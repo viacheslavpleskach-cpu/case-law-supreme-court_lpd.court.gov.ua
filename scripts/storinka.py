@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Дані для вкладки «Практика Верховного Суду» спільного ресурсу «Judex» (https://prescient-dream.github.io/#vs): docs/dani.json, docs/dani_kolehii.json; docs/index.html — переадресація зі старої адреси (з 06.12.2026).
+Поле «a» — дата оприлюднення позиції в Базі lpd (для порядку «Спершу останні додані» на вкладці; з 12.12.2026).
 
 Автор: В'ячеслав Плескач
 
@@ -60,6 +61,7 @@ def main():
             't': k['typ'], 'pt': k.get('pidtyp') or '', 'h': k['haluz'], 'c': k['chynnist'], 'n': r['nazva'], 'x': r['tekst'],
             'z': k.get('rezyume') or '', 'p': r['poznachka'] or '', 'v': k['dzherelo'] == 'перевірено', 'nd': k.get('nadiinist') or '',
             'rb': r['rubryky'][:3],
+            'a': (r.get('opublikovano') or r.get('stvoreno') or '')[:10],      # дата оприлюднення в Базі — для «Спершу останні додані» (з 12.12.2026)
             'dr': [man['nadiinist'], man['prymitka']] if man else [],
             'ds': [[d.get('sprava') or '', d.get('data') or '', d.get('provadzhennia') or '', d.get('sklad') or '', d.get('doc_id') or '', 1 if d.get('vidstup') else (2 if d.get('vidstup_vid') else 0)]
                    for d in r['rishennia']],
