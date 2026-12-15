@@ -22,6 +22,7 @@
 | `data/rishennia_ruchni.csv` | Рішення, з якого виведено позицію «Змінено», якщо lpd прив'язав до неї лише постанову, якою відступлено (id;sprava;data;prymitka) |
 | `data/rishennia_bez_lpd.csv` | Рішення для позицій, до яких lpd не прив'язав жодного рішення: встановлено вручну за оглядами ВС і звірено з ЄДРСР; `nadiinist` — «встановлено» або «ймовірно» (id;sprava;data;provadzhennia;sud;sklad;doc_id;nadiinist;prymitka). Використовує `storinka.py`; на картці — примітка про джерело |
 | `data/vidstupy_ruchni.csv` | Ручні уточнення постанови, якою відступлено (id;sprava;data;prymitka); мають перевагу над автоматичним визначенням (`scripts/vidstup_zviazky.py`: текст позиції → тексти інших позицій → повні тексти постанов з відступом, кеш `cache/povni_teksty/`; «ймовірно» — справу згадано в постанові з відступом без слова «відступ» поруч). lpd часто прив'язує до старої позиції й саму постанову, якою відступлено, і переносить позицію в рубрику ОП / палати: така постанова позначається `vidstup: true`, не вважається основним рішенням, а рівень позиції визначається за рештою рішень |
+| `data/vidstupy_edrsr.csv` | Реквізити з ЄДРСР для постанов відступу, яких немає в базі (суд, склад, doc_id); кеш `scripts/vidstup_edrsr.py` (`lpd_sync.py --edrsr auto`), подробиці — `Довідник_бази.md` |
 | `data/yespl.csv` | Рішення ЄСПЛ, на які посилаються позиції |
 | `dajdzhesty/KATALOG.md` | **Тематичний каталог** дайджестів і оглядів ВС: тематичні — за темами сайту, періодичні — за судом і роком |
 | `dajdzhesty/tematychni/`, `dajdzhesty/periodychni/` | Ті самі дайджести з коротким змістом (перелік позицій / розділів) |
@@ -67,13 +68,13 @@ python3 scripts/poshuk.py "істотн* дисциплінарн* просту�
 ## Оновлення
 
 ```bash
-python3 scripts/lpd_sync.py --docs 3000 --docs-minutes 30 --docs-threads 2   # позиції, рубрики, рішення, ЄСПЛ, дайджести + шапки рішень
+python3 scripts/lpd_sync.py --docs 3000 --docs-minutes 30 --docs-threads 2 --edrsr auto   # позиції, рубрики, рішення, ЄСПЛ, дайджести + шапки рішень + реквізити постанов відступу з ЄДРСР
 python3 scripts/palaty_supreme.py                          # переліки ОП / палат / зразкових справ КАС і КГС
 python3 scripts/dzerkalo_supreme.py                        # нові анонси на supreme.court.gov.ua, звірка дзеркала
 python3 scripts/digest_sync.py                             # нові PDF дайджестів, зміст, каталог
 ```
 
-Потрібні Python 3.9+, `pdftotext` (poppler-utils), за бажанням `pypdf`. PDF дайджестів у репозиторій не входять (≈610 МБ), тексти — входять.
+Потрібні Python 3.9+, `pdftotext` (poppler-utils), за бажанням `pypdf`; для `--edrsr` — `duckdb`, `striprtf` і скрипт `edrsr.py` скіла «edrsr-court-decisions». PDF дайджестів у репозиторій не входять (≈610 МБ), тексти — входять.
 
 Особливості API, які враховують скрипти:
 - список позицій (`/legal-position/recent`) не містить номерів справ — вони беруться з `/document/list`;

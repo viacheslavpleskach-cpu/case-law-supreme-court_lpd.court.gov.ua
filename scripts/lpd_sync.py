@@ -10,6 +10,8 @@
   python3 scripts/lpd_sync.py                # повна синхронізація
   python3 scripts/lpd_sync.py --docs 600     # + дозібрати шапки 600 рішень (склад суду)
   python3 scripts/lpd_sync.py --offline      # лише перебудувати файли з кешу
+  python3 scripts/lpd_sync.py --edrsr auto   # + дошукати в ЄДРСР реквізити постанов відступу, яких немає в базі
+                                             #   (edrsr.py скіла «edrsr-court-decisions»; кеш — data/vidstupy_edrsr.csv)
 
 Запити послідовні, з паузою: сайт державний, не перевантажувати.
 """
@@ -17,6 +19,7 @@ from zoneinfo import ZoneInfo
 import argparse, base64, collections, csv, datetime as dt, gzip, html, json, os, re, sys, time, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vidstup_zviazky
+import vidstup_edrsr
 
 API = 'https://lpd-api-prod.court.gov.ua/api/v1'
 SITE = 'https://lpd.court.gov.ua'
@@ -546,6 +549,7 @@ def main():
     ap.add_argument('--docs', type=int, default=0, help='скільки шапок рішень дозібрати')
     ap.add_argument('--docs-minutes', type=float, default=None, help='обмеження часу на шапки, хв')
     ap.add_argument('--docs-threads', type=int, default=2, help='паралельних запитів (не більше 3)')
+    ap.add_argument('--edrsr', default=None, help="шлях до edrsr.py або auto: реквізити постанов відступу з ЄДРСР (без нього — лише кеш)")
     a = ap.parse_args()
     raw = load_cached() if a.offline else fetch_all()
     if a.docs:
@@ -561,6 +565,8 @@ def main():
     print(f'відступи: постанову, якою відступлено, встановлено для {n} з {m} позицій «Змінено»')
     vidstup_zviazky.link_indented(rows, cache_dir=os.path.join(CACHE, 'povni_teksty'), online=not a.offline,
                                   threads=min(max(a.docs_threads, 1), 3))
+    vidstup_edrsr.dopovnyty(rows, os.path.join(DATA, 'vidstupy_edrsr.csv'), edrsr=None if a.offline else a.edrsr,
+                            sklad_fn=sklad_from_head)
     stats = write_all(raw, rows, cats, path)
     ch = diff(rows)
     print(json.dumps({'statystyka': stats, 'zminy': {k: (len(v) if isinstance(v, list) else v) for k, v in (ch or {}).items()}}, ensure_ascii=False, indent=1))
