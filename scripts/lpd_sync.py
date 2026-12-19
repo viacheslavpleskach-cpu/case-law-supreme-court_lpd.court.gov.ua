@@ -280,6 +280,20 @@ def load_palaty():
     return exact, zr
 
 
+HOMO_LAT = str.maketrans('АВСЕНІКМОРТХаесіорху', 'ABCEHIKMOPTXaecIopxy')
+VIDSTUP_Z_TEKSTU = re.compile(
+    r"^\s*ВІДСТУПЛЕНО\b|відступлено\s+від\s+(?:вказан|цього|зазначен|наведен|даного|такого|цієї|вищевказан|викладен)\w*"
+    r"\s+(?:правов\w+\s+)?(?:висновк|позиці)", re.I)
+
+
+def norm_sprava(s):
+    """№ справи: кириличні двійники латинських літер → латиниця, якщо в номері вже є латиниця
+    (у lpd трапляється «990SСGС/11/24» з кириличними «С»); «587/1382/15-ц» не змінюється."""
+    if s and re.search(r'[A-Za-z]', s) and re.search(r'[А-Яа-яІі]', s):
+        return s.translate(HOMO_LAT)
+    return s
+
+
 def build(raw, heads):
     cats = {c['id']: c for c in raw['categories']}
     pal_exact, pal_zr = load_palaty()
@@ -320,7 +334,7 @@ def build(raw, heads):
             sk_src = 'шапка рішення' if sk else None
             if not sk and key in pal_exact:
                 sk, sk_src = {'ОП': 'ОП', 'палата': 'палата'}[pal_exact[key]], 'supreme.court.gov.ua'
-            docs.append({'id': d['id'], 'doc_id': d.get('doc_id'), 'sprava': d.get('caseNumber'),
+            docs.append({'id': d['id'], 'doc_id': d.get('doc_id'), 'sprava': norm_sprava(d.get('caseNumber')),
                          'data': ddate(d), 'zrazkova': key[0] in pal_zr and (COURT_NAME.get(code) in ('КАС', 'Велика Палата') or sk == 'ВП'),
                          'sud': COURT_NAME.get(code, code), 'sklad': sk, 'sklad_dzherelo': sk_src, 'provadzhennia': h.get('provadzhennia') or prov_from_head(h.get('head') or ''),
                          'edrsr': f"https://reyestr.court.gov.ua/Review/{d.get('doc_id')}" if d.get('doc_id') else None})
@@ -347,10 +361,15 @@ def build(raw, heads):
         riven_nazva = RANKS[rank]
         if rank == 4 and a & CAT_OP_OR_PALATA and not sklady:
             riven_nazva = 'Палата або ОП (ККС, уточнити за рішенням)'
+        poznachka = MARK.get(r.get('mark'))
+        # на lpd позначки «Змінено» іноді немає, хоча в назві чи тексті сказано, що від позиції відступлено (#11476)
+        za_tekstom = not poznachka and bool(VIDSTUP_Z_TEKSTU.search(title + '\n' + text))
+        if za_tekstom:
+            poznachka = MARK['modified']
         rows.append({
             'id': r['id'], 'link': f"{SITE}/legal-position/{r['id']}", 'riven': rank, 'riven_nazva': riven_nazva,
-            'sud': sud, 'nazva': title, 'tekst': text,
-            'poznachka': MARK.get(r.get('mark')), 'rubryky': [' / '.join(p) for p in paths], 'rubryky_id': cat_ids,
+            'sud': sud, 'nazva': title, 'tekst': text, 'poznachka_za_tekstom': za_tekstom,
+            'poznachka': poznachka, 'rubryky': [' / '.join(p) for p in paths], 'rubryky_id': cat_ids,
             'rishennia': docs, 'data_rishennia': max([d['data'] for d in docs if d['data']], default=None),
             'opublikovano': (r.get('approvedAt') or r.get('createdAt') or '')[:10],
             'stvoreno': (r.get('createdAt') or '')[:10], 'zmineno': (r.get('updatedAt') or '')[:19],

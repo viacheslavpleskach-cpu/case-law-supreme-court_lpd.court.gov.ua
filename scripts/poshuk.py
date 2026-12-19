@@ -15,9 +15,12 @@
   python3 scripts/poshuk.py "електронн* доказ*" --dajdzhesty            # за змістом
   python3 scripts/poshuk.py "дисциплінарн* відповідальн* судд*" --dajdzhesty --tekst   # повний текст, зі сторінками
 
-Запит: слова через пробіл (усі мають бути), * у кінці — будь-яке закінчення, "лапки" — точна фраза.
+Запит: слова через пробіл (усі мають бути), * у кінці — будь-яке закінчення, "лапки" або «лапки» — точна фраза,
+OR між словами чи фразами — будь-яке з них, NOT перед словом — без нього; AND можна писати, він нічого не змінює.
+Апострофи ' ’ ʼ ` у запиті й тексті рівнозначні. Номер справи: латиниця й кирилиця в літерних частинах («SCGC»)
+рівнозначні; без суфікса («587/1382/15») — знаходить і «587/1382/15-ц».
 """
-import argparse, csv, gzip, json, os, re, shlex, sys
+import argparse, csv, gzip, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vidstup_zviazky import korotko
 
@@ -25,6 +28,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 HOMO = str.maketrans('АВСЕНІКМОРТХаесіорху', 'ABCEHIKMOPTXaecIopxy')
+APOS = str.maketrans({c: "'" for c in "’ʼ`´‘′"})   # усі варіанти апострофа → ASCII (у базі їх чотири)
+
+
+def norm_apos(s):
+    return (s or '').translate(APOS)
 
 
 def norm_case(s):
@@ -32,22 +40,85 @@ def norm_case(s):
     return (s or '').replace(' ', '').translate(HOMO).upper()
 
 
-def patterns(q):
-    pats = []
-    for t in shlex.split(q or ''):
-        if t.endswith('*'):
-            pats.append(re.compile(r'\b' + re.escape(t[:-1]) + r'\w*', re.I))
+def case_base(s):
+    """№ справи без літерного суфікса: «587/1382/15-ц» → «587/1382/15»."""
+    return re.sub(r'-[^\W\d_]{1,3}$', '', norm_case(s))
+
+
+def case_match(q, sprava):
+    """Точний збіг або збіг без суфікса (суфікс «-ц», «-к», «-а»… і його латинські двійники)."""
+    return bool(sprava) and (norm_case(q) == norm_case(sprava) or case_base(q) == case_base(sprava))
+
+
+class ZapytError(ValueError):
+    pass
+
+
+def tokens(q):
+    """Розбір запиту без shlex (апостроф — не лапка): фрази в "…" чи «…» / “…”, решта — слова."""
+    q = norm_apos(q)
+    out = []
+    for m in re.finditer(r'"([^"]*)"|«([^»]*)»|“([^”]*)”|(\S+)', q):
+        if m.group(4) is not None:
+            if m.group(4)[:1] in '"«“':
+                raise ZapytError(f'незакрита лапка в запиті: {q}')
+            out.append(('slovo', m.group(4)))
         else:
-            pats.append(re.compile(r'\b' + re.escape(t) + r'\b', re.I))
-    return pats
+            fraza = next(g for g in m.groups()[:3] if g is not None).strip()
+            if fraza:
+                out.append(('fraza', fraza))
+    return out
+
+
+def one_pattern(t, vyd):
+    slova = t.split() if vyd == 'fraza' else [t]
+    chastyny = []
+    for w in slova:
+        if w.endswith('*') and len(w) > 1:
+            chastyny.append(re.escape(w[:-1]) + r"[\w']*")
+        else:
+            chastyny.append(re.escape(w) + r"(?![\w'])")
+    return re.compile(r"(?<![\w'])" + r'\s+'.join(chastyny), re.I)
+
+
+def patterns(q):
+    """Запит → (умови, виключення): умови — список груп, кожна група — шаблони, з яких досить одного (OR)."""
+    groups, negs, pending_or, neg_next = [], [], False, False
+    for vyd, t in tokens(q):
+        if vyd == 'slovo' and t == 'AND':
+            continue
+        if vyd == 'slovo' and t == 'OR':
+            if not groups or neg_next:
+                raise ZapytError('OR має стояти між двома словами чи фразами')
+            pending_or = True
+            continue
+        if vyd == 'slovo' and t == 'NOT':
+            neg_next = True
+            continue
+        if t.strip('*') == '':
+            continue
+        p = one_pattern(t, vyd)
+        if neg_next:
+            negs.append(p); neg_next = False
+        elif pending_or:
+            groups[-1].append(p); pending_or = False
+        else:
+            groups.append([p])
+    if pending_or or neg_next:
+        raise ZapytError('після OR чи NOT немає слова')
+    return groups, negs
 
 
 def hit(text, pats):
-    return all(p.search(text) for p in pats)
+    groups, negs = pats
+    text = norm_apos(text)
+    return all(any(p.search(text) for p in g) for g in groups) and not any(n.search(text) for n in negs)
 
 
 def snippet(text, pats, w=160):
-    m = pats[0].search(text) if pats else None
+    groups = pats[0] if pats else []
+    text = norm_apos(text)
+    m = next((x for g in groups for p in g for x in [p.search(text)] if x), None)
     if not m:
         return text[:w * 2]
     s = max(0, m.start() - w)
@@ -67,15 +138,19 @@ def load_klas():
 
 def show_id(a):
     klas = load_klas()
+    bulo = set()
     for l in open(os.path.join(ROOT, 'data', 'pozytsii.jsonl'), encoding='utf-8'):
         r = json.loads(l)
         if r['id'] in a.id:
+            bulo.add(r['id'])
             k = klas.get(r['id'], {})
             print(f"#{r['id']} {r['riven_nazva']} | {r['sud']} | {r['link']}")
             if k:
                 print(f"  юрисдикція: {k['yurysdyktsiia']} · тип: {k['typ']}{' / ' + k['pidtyp'] if k.get('pidtyp') else ''} · галузі: {', '.join(k['haluz'])} · {k['chynnist']}"
                       + (f" · розмітка: {k['dzherelo']}" + (f", надійність {k['nadiinist']} ({k['ymovirnist']})" if k.get('ymovirnist') is not None else '') if r['riven'] == 5 else '')
                       + (f" · примітка: {k['prymitka']}" if k.get('prymitka') else ''))
+            if r.get('poznachka_za_tekstom'):
+                print('  УВАГА: позначку «Змінено» встановлено за текстом позиції — на lpd.court.gov.ua її немає')
             print(f"  НАЗВА: {r['nazva']}")
             if k.get('rezyume'):
                 print(f"  РЕЗЮМЕ: {k['rezyume']}")
@@ -91,6 +166,43 @@ def show_id(a):
             if (r.get('poznachka') or '').startswith('З відступом') and not r.get('vidstupleno_vid'):
                 print('  ВІДСТУПЛЕНО ВІД: постанову не встановлено')
             print()
+    for i in a.id:
+        if i not in bulo:
+            print(f'Позиції #{i} у базі немає (перевірте номер на https://lpd.court.gov.ua/legal-position/{i}).')
+
+
+SUD_SYNONIMY = {'КАС': ['kas', 'касаційний адміністративний суд', 'ас', 'кас вс'],
+                'КГС': ['kgs', 'касаційний господарський суд', 'кгс вс'],
+                'ККС': ['kks', 'касаційний кримінальний суд', 'ккс вс'],
+                'КЦС': ['kcs', 'ktss', 'касаційний цивільний суд', 'кцс вс'],
+                'Велика Палата': ['вп', 'вп вс', 'велика палата верховного суду', 'vp']}
+TYPY = {'Ю', 'ПП', 'МП', 'СС'}
+
+
+def perevirka(a):
+    """Невідоме значення фільтра — помилка з переліком, а не «знайдено 0» (зведено до канонічної форми, якщо це синонім)."""
+    klas = load_klas() if (a.haluz or a.pidtyp) else {}
+    if a.haluz:
+        haluzi = sorted({h for k in klas.values() for h in k.get('haluz') or []})
+        if a.haluz.upper() not in haluzi:
+            return f'--haluz: «{a.haluz}» — немає такої галузі. Можливі: {", ".join(haluzi)}'
+    if a.typ and a.typ.upper() not in TYPY:
+        return f'--typ: «{a.typ}» — можливі: {", ".join(sorted(TYPY))}'
+    if a.pidtyp:
+        pidtypy = sorted({k['pidtyp'] for k in klas.values() if k.get('pidtyp')})
+        if not any(a.pidtyp.lower() in x.lower() for x in pidtypy):
+            return f'--pidtyp: «{a.pidtyp}» не входить у жоден підтип. Можливі: {"; ".join(pidtypy)}'
+    if a.sud:
+        if a.dajdzhesty:
+            sudy = sorted({x['sud'] for x in json.load(open(os.path.join(ROOT, 'dajdzhesty', 'katalog.json'), encoding='utf-8')) if x.get('sud')})
+        else:
+            sudy = sorted({json.loads(l)['sud'] or '' for l in open(os.path.join(ROOT, 'data', 'pozytsii.jsonl'), encoding='utf-8')} - {''})
+        kanon = next((x for x in sudy if x.lower() == a.sud.strip().lower()), None) \
+            or next((k for k, v in SUD_SYNONIMY.items() if a.sud.strip().lower() in v and k in sudy), None)
+        if not kanon:
+            return f'--sud: «{a.sud}» — можливі: {", ".join(sudy)}'
+        a.sud = kanon
+    return None
 
 
 def search_positions(a, pats):
@@ -111,7 +223,7 @@ def search_positions(a, pats):
             continue
         if a.rubryka and not any(a.rubryka.lower() in x.lower() for x in r['rubryky']):
             continue
-        if a.sprava and not any(norm_case(a.sprava) == norm_case(d.get('sprava')) for d in r['rishennia']):
+        if a.sprava and not any(case_match(a.sprava, d.get('sprava')) for d in r['rishennia']):
             continue
         if a.poznachka and not r['poznachka']:
             continue
@@ -163,7 +275,7 @@ def search_digests(a, pats):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('zapyt', nargs='?', default='')
-    ap.add_argument('--riven', type=int, help='1 зразкові, 2 +ВП, 3 +ОП, 4 +палати, 5 усі')
+    ap.add_argument('--riven', type=int, choices=range(1, 6), metavar='{1..5}', help='1 зразкові, 2 +ВП, 3 +ОП, 4 +палати, 5 усі')
     ap.add_argument('--sud', help='Велика Палата / КАС / КГС / ККС / КЦС (для дайджестів також ЄСПЛ, Суд ЄС)')
     ap.add_argument('--rubryka', help='частина назви рубрики')
     ap.add_argument('--sprava', help='номер справи')
@@ -179,7 +291,13 @@ def main():
     a = ap.parse_args()
     if a.id:
         return show_id(a)
-    pats = patterns(a.zapyt)
+    pomylka = perevirka(a)
+    if pomylka:
+        sys.exit(pomylka)
+    try:
+        pats = patterns(a.zapyt)
+    except ZapytError as e:
+        sys.exit(f'Помилка в запиті: {e}. Синтаксис: слова, слово*, "фраза", слово OR слово, NOT слово.')
     (search_digests if a.dajdzhesty else search_positions)(a, pats)
 
 
