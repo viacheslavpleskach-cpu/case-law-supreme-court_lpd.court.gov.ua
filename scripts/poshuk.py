@@ -253,9 +253,9 @@ def search_digests(a, pats):
                     n += 1
                     if n <= a.limit:
                         print(f"[{r['sud']}, {r['typ'].lower()}, {r['rik']}] {r['dajdzhest']}\n  с. {r['storinka'] or '?'}: {r['punkt']}\n  dajdzhesty/zmist/{r['id']}.md\n")
-        print(f'Знайдено пунктів змісту: {n}')
+        print(f'Знайдено пунктів змісту: {n}' + (f' (показано {a.limit})' if n > a.limit else ''))
         return
-    n = 0
+    znaideni = []
     for i, it in cat.items():
         if a.sud and it['sud'].lower() != a.sud.lower():
             continue
@@ -265,11 +265,14 @@ def search_digests(a, pats):
         pages = gzip.open(p, 'rt', encoding='utf-8').read().split('\f')
         found = [k + 1 for k, pg in enumerate(pages) if hit(re.sub(r'\s+', ' ', pg), pats)]
         if found:
-            n += 1
-            if n <= a.limit:
-                first = re.sub(r'\s+', ' ', pages[found[0] - 1])
-                print(f"[{it['sud']}, {it['typ'].lower()}, {it['rik']}] {it['nazva']}\n  сторінки: {', '.join(map(str, found[:20]))}{' …' if len(found) > 20 else ''}\n  {snippet(first, pats)}\n  {it['dzherelo'] or it['pdf']}\n")
-    print(f'Знайдено дайджестів: {n}')
+            znaideni.append((it, pages, found))
+    # спершу дайджести, де тема займає більше сторінок, за рівної кількості — новіші
+    znaideni.sort(key=lambda x: (-len(x[2]), -int(str(x[0].get('rik') or 0)[:4] or 0)))
+    for it, pages, found in znaideni[:a.limit]:
+        first = re.sub(r'\s+', ' ', pages[found[0] - 1])
+        print(f"[{it['sud']}, {it['typ'].lower()}, {it['rik']}] {it['nazva']}\n  сторінок зі збігом: {len(found)} — {', '.join(map(str, found[:20]))}{' …' if len(found) > 20 else ''}\n  {snippet(first, pats)}\n  {it['dzherelo'] or it['pdf']}\n")
+    n = len(znaideni)
+    print(f'Знайдено дайджестів: {n}' + (f' (показано {a.limit}; порядок — за кількістю сторінок зі збігом)' if n > a.limit else ''))
 
 
 def main():

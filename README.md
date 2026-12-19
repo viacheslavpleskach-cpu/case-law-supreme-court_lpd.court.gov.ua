@@ -63,7 +63,7 @@ python3 scripts/poshuk.py --sprava 990/61/26
 python3 scripts/poshuk.py "відступ*" --poznachka
 python3 scripts/poshuk.py "дисциплінарн* NOT кримінальн*"   # OR, NOT; апострофи ' ’ ʼ ` рівнозначні
 python3 scripts/poshuk.py "електронн* доказ*" --dajdzhesty            # пункти змісту дайджестів
-python3 scripts/poshuk.py "істотн* дисциплінарн* проступ*" --dajdzhesty --tekst   # повні тексти, зі сторінками
+python3 scripts/poshuk.py "істотн* дисциплінарн* проступ*" --dajdzhesty --tekst   # повні тексти, зі сторінками; спершу дайджести з більшою кількістю сторінок зі збігом
 ```
 
 ## Оновлення
