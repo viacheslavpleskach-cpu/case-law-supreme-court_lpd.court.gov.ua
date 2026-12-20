@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Дані для вкладки «Практика Верховного Суду» спільного ресурсу «Judex» (https://prescient-dream.github.io/#vs): docs/dani.json, docs/dani_kolehii.json; docs/index.html — переадресація зі старої адреси (з 06.12.2026).
 Поле «a» — дата оприлюднення позиції в Базі lpd (для порядку «Спершу останні додані» на вкладці; з 12.12.2026).
+У «vu» і «vv» восьмий елемент — ідентифікація постанови відступу (`akt`: ідентифіковано / ідентифіковано (ЄДРСР) / ймовірно /
+не знайдено в базі; з 20.12.2026, аудит практики № 13) — показ на вкладці додає хаб Judex.
 
 Автор: В'ячеслав Плескач
 
@@ -65,10 +67,12 @@ def main():
             'dr': [man['nadiinist'], man['prymitka']] if man else [],
             'ds': [[d.get('sprava') or '', d.get('data') or '', d.get('provadzhennia') or '', d.get('sklad') or '', d.get('doc_id') or '', 1 if d.get('vidstup') else (2 if d.get('vidstup_vid') else 0)]
                    for d in r['rishennia']],
+            # елемент 7 — ідентифікація акта (з 20.12.2026; аудит практики, № 13): «ідентифіковано», «ідентифіковано (ЄДРСР)»,
+            # «ймовірно» (дати в тексті немає або постанов кілька), «не знайдено в базі»; '' — дані до 20.12.2026
             'vu': [[x.get('sprava') or '', x.get('data') or '', x.get('sklad') or '', x.get('sud') or '', x.get('doc_id') or '',
-                    x.get('nadiinist') or '', (x.get('pozytsii') or [''])[0]] for x in (r.get('vidstupleno_u') or [])[:2]],
+                    x.get('nadiinist') or '', (x.get('pozytsii') or [''])[0], x.get('akt') or ''] for x in (r.get('vidstupleno_u') or [])[:2]],
             'vv': [[x.get('sprava') or '', x.get('data') or '', x.get('sklad') or '', x.get('sud') or '', x.get('doc_id') or '',
-                    x.get('nadiinist') or '', (x.get('pozytsii') or [''])[0]] for x in (r.get('vidstupleno_vid') or [])],
+                    x.get('nadiinist') or '', (x.get('pozytsii') or [''])[0], x.get('akt') or ''] for x in (r.get('vidstupleno_vid') or [])],
         })
     for x in out + out5:
         if not x['dr']:
