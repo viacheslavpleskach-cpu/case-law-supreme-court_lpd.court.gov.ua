@@ -452,7 +452,9 @@ def top_rubric(r, depth=2):
     return ' / '.join(p[:depth])
 
 
-def write_all(raw, rows, cats, path):
+def write_rows(rows):
+    """Файли, що залежать лише від позицій: pozytsii.jsonl і .csv, rishennia.csv, vidstupy.csv, покажчики за рівнем.
+    Спільне для повного оновлення (write_all) і --zviazky. Повертає (docs, by)."""
     os.makedirs(DATA, exist_ok=True)
     os.makedirs(VIEWS, exist_ok=True)
     with open(os.path.join(DATA, 'pozytsii.jsonl'), 'w', encoding='utf-8') as f:
@@ -474,27 +476,6 @@ def write_all(raw, rows, cats, path):
             x['pozytsii'].append(r['id'])
     write_csv(os.path.join(DATA, 'rishennia.csv'), sorted(docs.values(), key=lambda x: x['data'] or '', reverse=True),
               ['id', 'doc_id', 'sprava', 'data', 'sud', 'sklad', 'sklad_dzherelo', 'zrazkova', 'provadzhennia', 'edrsr', 'pozytsii'])
-    # рубрикатор
-    cnt = collections.Counter(c for r in rows for c in r['rubryky_id'])
-    cat_rows = [{'id': c['id'], 'parentId': c['parentId'], 'nazva': c['title'].strip(), 'shliakh': ' / '.join(path(c['id'])), 'pozytsii_bezposerednio': cnt.get(c['id'], 0)}
-                for c in cats.values()]
-    write_csv(os.path.join(DATA, 'rubryky.csv'), sorted(cat_rows, key=lambda x: x['shliakh']), ['id', 'parentId', 'nazva', 'shliakh', 'pozytsii_bezposerednio'])
-    write_csv(os.path.join(DATA, 'yespl.csv'), raw['echr'], ['id', 'case_num', 'title', 'description', 'decided_date', 'doc_url'])
-    # звірка переліків supreme.court.gov.ua з базою
-    pp = os.path.join(DATA, 'palaty_supreme.csv')
-    if os.path.exists(pp):
-        by_case = collections.defaultdict(list)
-        for r in rows:
-            for d in r['rishennia']:
-                by_case[re.sub(r'\s', '', d['sprava'] or '').lower()].append((r, d))
-        zv = []
-        with open(pp, encoding='utf-8-sig') as f:
-            for x in csv.DictReader(f):
-                hits = [(r, d) for c in filter(None, x['spravy'].split('; ')) for (r, d) in by_case.get(re.sub(r'\s', '', c).lower(), [])]
-                same = [(r, d) for r, d in hits if d['data'] == x['data']] if x['vyd'] != 'зразкова справа' else hits
-                zv.append({**x, 'u_bazi': 'так' if same else ('лише № справи' if hits else 'ні'),
-                           'pozytsii': '; '.join(sorted({str(r['id']) for r, d in same}))})
-        write_csv(os.path.join(DATA, 'palaty_supreme_zvirka.csv'), zv, list(zv[0].keys()))
     v = vidstupy(rows)
     write_csv(os.path.join(DATA, 'vidstupy.csv'), v, ['id', 'riven', 'sud', 'poznachka', 'nazva', 'vidstupleno_u', 'vidstupleno_vid', 'spravy_u_frahmenti', 'pozytsii_bazy_za_tsymy_spravamy', 'frahment', 'link'])
     # покажчики за пріоритетом
@@ -517,6 +498,32 @@ def write_all(raw, rows, cats, path):
         open(os.path.join(VIEWS, '5_kolehii_inshi.md'), 'w').write(md_list(rest, 'Колегії: суд не визначено', intro, lambda r: top_rubric(r, 2)))
     mk = [r for r in rows if r['poznachka']]
     open(os.path.join(VIEWS, '6_vidstupy.md'), 'w').write(md_list(mk, 'Позиції з позначками «З відступом» і «Змінено»', intro, lambda r: f"{r['riven']}. {r['riven_nazva']} — {r['poznachka']}"))
+    return docs, by
+
+
+def write_all(raw, rows, cats, path):
+    docs, by = write_rows(rows)
+    # рубрикатор
+    cnt = collections.Counter(c for r in rows for c in r['rubryky_id'])
+    cat_rows = [{'id': c['id'], 'parentId': c['parentId'], 'nazva': c['title'].strip(), 'shliakh': ' / '.join(path(c['id'])), 'pozytsii_bezposerednio': cnt.get(c['id'], 0)}
+                for c in cats.values()]
+    write_csv(os.path.join(DATA, 'rubryky.csv'), sorted(cat_rows, key=lambda x: x['shliakh']), ['id', 'parentId', 'nazva', 'shliakh', 'pozytsii_bezposerednio'])
+    write_csv(os.path.join(DATA, 'yespl.csv'), raw['echr'], ['id', 'case_num', 'title', 'description', 'decided_date', 'doc_url'])
+    # звірка переліків supreme.court.gov.ua з базою
+    pp = os.path.join(DATA, 'palaty_supreme.csv')
+    if os.path.exists(pp):
+        by_case = collections.defaultdict(list)
+        for r in rows:
+            for d in r['rishennia']:
+                by_case[re.sub(r'\s', '', d['sprava'] or '').lower()].append((r, d))
+        zv = []
+        with open(pp, encoding='utf-8-sig') as f:
+            for x in csv.DictReader(f):
+                hits = [(r, d) for c in filter(None, x['spravy'].split('; ')) for (r, d) in by_case.get(re.sub(r'\s', '', c).lower(), [])]
+                same = [(r, d) for r, d in hits if d['data'] == x['data']] if x['vyd'] != 'зразкова справа' else hits
+                zv.append({**x, 'u_bazi': 'так' if same else ('лише № справи' if hits else 'ні'),
+                           'pozytsii': '; '.join(sorted({str(r['id']) for r, d in same}))})
+        write_csv(os.path.join(DATA, 'palaty_supreme_zvirka.csv'), zv, list(zv[0].keys()))
     stats = {'onovleno': dt.datetime.now(ZoneInfo('Europe/Kyiv')).strftime('%Y-%m-%d %H:%M'), 'pozytsii': len(rows),
              'za_rivnem': {RANKS[k]: len(v) for k, v in sorted(by.items())},
              'za_sudom': dict(collections.Counter(r['sud'] for r in rows).most_common()),
@@ -562,6 +569,27 @@ def diff(rows):
     return rec
 
 
+def zviazky(a):
+    """Перерахунок зв'язків відступу без звернень до lpd (з 20.12.2026; аудит практики, етап 2, пропозиція
+    «Можливості покращення»): позиції — з data/pozytsii.jsonl, повні тексти — кеш cache/povni_teksty, реквізити з ЄДРСР —
+    кеш data/vidstupy_edrsr.csv (з --edrsr — і нові). Переписує pozytsii.jsonl і .csv, rishennia.csv, vidstupy.csv і
+    покажчики за рівнем; рубрики, ЄСПЛ, статистику й журнал змін не чіпає. Далі — як після повного оновлення:
+    klasyfikatsiia.py, storinka.py, indeksy_haluzi.py, excel_praktyka.py."""
+    rows = [json.loads(l) for l in open(os.path.join(DATA, 'pozytsii.jsonl'), encoding='utf-8')]
+    for r in rows:
+        r.pop('vidstupleno_u', None); r.pop('vidstupleno_vid', None)
+        for d in r['rishennia']:
+            d.pop('vidstup', None); d.pop('vidstup_vid', None)
+    n, m = vidstup_zviazky.link_departures(rows, cache_dir=os.path.join(CACHE, 'povni_teksty'), online=False,
+                                           ruchni_path=os.path.join(DATA, 'vidstupy_ruchni.csv'),
+                                           ranks=RANKS, rishennia_ruchni_path=os.path.join(DATA, 'rishennia_ruchni.csv'))
+    print(f'відступи: постанову, якою відступлено, встановлено для {n} з {m} позицій «Змінено»')
+    vidstup_zviazky.link_indented(rows, cache_dir=os.path.join(CACHE, 'povni_teksty'), online=False)
+    vidstup_edrsr.dopovnyty(rows, os.path.join(DATA, 'vidstupy_edrsr.csv'), edrsr=a.edrsr, sklad_fn=sklad_from_head)
+    write_rows(rows)
+    print('Зв\'язки перераховано; далі — klasyfikatsiia.py, storinka.py, indeksy_haluzi.py, excel_praktyka.py.')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--offline', action='store_true')
@@ -569,7 +597,11 @@ def main():
     ap.add_argument('--docs-minutes', type=float, default=None, help='обмеження часу на шапки, хв')
     ap.add_argument('--docs-threads', type=int, default=2, help='паралельних запитів (не більше 3)')
     ap.add_argument('--edrsr', default=None, help="шлях до edrsr.py або auto: реквізити постанов відступу з ЄДРСР (без нього — лише кеш)")
+    ap.add_argument('--zviazky', action='store_true',
+                    help='лише перерахувати зв\'язки відступу на наявних data/pozytsii.jsonl і кеші повних текстів (без lpd)')
     a = ap.parse_args()
+    if a.zviazky:
+        return zviazky(a)
     raw = load_cached() if a.offline else fetch_all()
     if a.docs:
         rows0, _, _ = build(raw, load_heads())     # спочатку рішення зразкових, ВП, ОП, палат; далі новіші

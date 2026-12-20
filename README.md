@@ -70,6 +70,7 @@ python3 scripts/poshuk.py "істотн* дисциплінарн* просту�
 
 ```bash
 python3 scripts/lpd_sync.py --docs 3000 --docs-minutes 30 --docs-threads 2 --edrsr auto   # позиції, рубрики, рішення, ЄСПЛ, дайджести + шапки рішень + реквізити постанов відступу з ЄДРСР
+python3 scripts/lpd_sync.py --zviazky   # лише перерахувати зв'язки відступу з data/pozytsii.jsonl і кешів (без lpd; з 20.12.2026), далі storinka.py, indeksy_haluzi.py, excel_praktyka.py
 python3 scripts/palaty_supreme.py                          # переліки ОП / палат / зразкових справ КАС і КГС
 python3 scripts/dzerkalo_supreme.py                        # нові анонси на supreme.court.gov.ua, звірка дзеркала
 python3 scripts/digest_sync.py                             # нові PDF дайджестів, зміст, каталог

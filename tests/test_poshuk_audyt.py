@@ -189,3 +189,33 @@ class N14Dajdzhesty(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Zviazky(unittest.TestCase):
+    """lpd_sync.py --zviazky (з 20.12.2026): перерахунок зв'язків відступу без lpd; повторний запуск нічого не змінює."""
+
+    def test_perepakhunok_i_povtor(self):
+        import lpd_sync as L
+        rows = N13Vidstup().riadky()
+        for r in rows:
+            r.update(link='', rubryky=[], rubryky_id=[], opublikovano='', stvoreno='', zmineno='', data_rishennia=None)
+            for d in r['rishennia']:
+                d.setdefault('edrsr', None)
+        with tempfile.TemporaryDirectory() as t:
+            data, views = os.path.join(t, 'data'), os.path.join(t, 'pokazhchyky')
+            os.makedirs(data)
+            with open(os.path.join(data, 'pozytsii.jsonl'), 'w', encoding='utf-8') as f:
+                for r in rows:
+                    f.write(json.dumps(r, ensure_ascii=False) + '\n')
+            with patch.object(L, 'DATA', data), patch.object(L, 'VIEWS', views), patch.object(L, 'CACHE', os.path.join(t, 'cache')), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                L.zviazky(SimpleNamespace(edrsr=None))
+                pershyi = open(os.path.join(data, 'pozytsii.jsonl'), encoding='utf-8').read()
+                L.zviazky(SimpleNamespace(edrsr=None))
+                druhyi = open(os.path.join(data, 'pozytsii.jsonl'), encoding='utf-8').read()
+            z = {json.loads(l)['id']: json.loads(l) for l in pershyi.splitlines()}
+        self.assertEqual(pershyi, druhyi)
+        # повний ланцюг: позиція «Змінено» #1 має одне рішення — акт ідентифіковано через неї
+        x = z[2]['vidstupleno_vid'][0]
+        self.assertEqual((x['akt'], x['dzherelo']), ('ідентифіковано', 'позиція #1 «Змінено»'))
+        self.assertIn('akt', z[1]['vidstupleno_u'][0])
