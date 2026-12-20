@@ -18,7 +18,16 @@
 Запит: слова через пробіл (усі мають бути), * у кінці — будь-яке закінчення, "лапки" або «лапки» — точна фраза,
 OR між словами чи фразами — будь-яке з них, NOT перед словом — без нього; AND можна писати, він нічого не змінює.
 Апострофи ' ’ ʼ ` у запиті й тексті рівнозначні. Номер справи: латиниця й кирилиця в літерних частинах («SCGC»)
-рівнозначні; без суфікса («587/1382/15») — знаходить і «587/1382/15-ц».
+рівнозначні; без суфікса («587/1382/15») — знаходить і «587/1382/15-ц» (позначка «неповний збіг»); явний суфікс
+має збігтися («-к» не знаходить «-ц»; латинська «-c» = «-ц»).
+
+З 20.12.2026 (аудит «Судова практика у документах ВРП», раунд 1, № 10–14): за --sprava друкуються саме ті рішення
+позиції, що збіглися, з датою, номерами, складом і джерелом складу; роль рішення в позиції — лише з поля бази
+(зразкова, якою відступлено, від якої відступлено), за порядком у переліку lpd не присвоюється; рівень позиції
+(«Велика Палата», «Палата») — не склад конкретного акта; у --id відступ має два стани — факт відступу (nadiinist)
+і ідентифікація акта (akt: «ідентифіковано» / «ймовірно» з кандидатами); --dajdzhesty з ключами позицій
+(--sprava, --riven, --rubryka, --poznachka, --haluz, --typ, --pidtyp, --bez-kolehii) — помилка; у дайджестах
+показано охоплення (дайджести без змісту чи тексту).
 """
 import argparse, csv, gzip, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,9 +54,57 @@ def case_base(s):
     return re.sub(r'-[^\W\d_]{1,3}$', '', norm_case(s))
 
 
+SUFIKS = re.compile(r'-([^\W\d_]{1,3})$')
+SUFIKS_DVIINYKY = {'C': 'Ц'}   # латинська «c» у суфіксі — транслітерація «ц» (з 19.12.2026), лише в позиції суфікса
+
+
+def sufiks(s):
+    m = SUFIKS.search(norm_case(s))
+    return SUFIKS_DVIINYKY.get(m.group(1), m.group(1)) if m else ''
+
+
+def case_match_detail(q, sprava):
+    """(збіг, неповний): точний збіг; або однакова основа й однаковий суфікс (з двійниками латиниці й кирилиці);
+    або в одному з номерів суфікса немає — збіг, позначений як неповний. Різні явні суфікси («-к» і «-ц») — не збіг."""
+    if not sprava:
+        return False, False
+    if norm_case(q) == norm_case(sprava):
+        return True, False
+    if case_base(q) != case_base(sprava):
+        return False, False
+    sq, ss = sufiks(q), sufiks(sprava)
+    if sq and ss:
+        return sq == ss, False
+    return True, True
+
+
 def case_match(q, sprava):
-    """Точний збіг або збіг без суфікса (суфікс «-ц», «-к», «-а»… і його латинські двійники)."""
-    return bool(sprava) and (norm_case(q) == norm_case(sprava) or case_base(q) == case_base(sprava))
+    """Збіг номера справи (див. case_match_detail); неповний збіг без суфікса — теж True."""
+    return case_match_detail(q, sprava)[0]
+
+
+ROLI = (('zrazkova', 'зразкова справа'), ('vidstup', 'постанова, якою відступлено від позиції'),
+        ('vidstup_vid', 'постанова, від висновку якої відступлено'))
+
+
+def rol(d):
+    """Роль рішення в позиції — лише з полів бази; порядок у переліку lpd ролі не визначає (№ 10)."""
+    r = [n for k, n in ROLI if d.get(k)]
+    return 'роль: ' + '; '.join(r) if r else 'роль у позиції не визначено (lpd ролей рішень не позначає; порядок у переліку — не роль)'
+
+
+def sklad_text(d):
+    """Склад акта з джерелом або «склад не визначено» (№ 12): рівень позиції й тег суду lpd складом не є."""
+    if d.get('sklad'):
+        return f"склад: {d['sklad']} (джерело: {d.get('sklad_dzherelo') or 'не зазначено'})"
+    return 'склад не визначено'
+
+
+def rishennia_riadok(d, nepovnyi=False):
+    return (f"{d.get('data') or '—'} № {d.get('sprava') or '—'}, провадження {d.get('provadzhennia') or '—'}, "
+            f"суд {d.get('sud') or '—'}, {sklad_text(d)}; {rol(d)}" + (' — неповний збіг: у запиті немає суфікса'
+                                                                         if nepovnyi else '')
+            + (f"  {d.get('edrsr')}" if d.get('edrsr') else ''))
 
 
 class ZapytError(ValueError):
@@ -136,6 +193,19 @@ def load_klas():
     return k
 
 
+def stan_vidstupu(x):
+    """Два стани (№ 13): факт відступу (nadiinist) і ідентифікація акта (akt, з кандидатами). Записи, зібрані до
+    20.12.2026, поля akt не мають — їхню ідентифікацію акта не перевірено."""
+    s = f"факт відступу: {x.get('nadiinist') or '—'}; акт: "
+    if not x.get('akt'):
+        return s + 'акт не перевірено (дані до 20.12.2026) — звірити дату й постанову в ЄДРСР'
+    s += x['akt']
+    k = x.get('kandydaty') or []
+    if len(k) > 1:
+        s += ' — кандидати: ' + '; '.join(f"{c.get('data') or '—'} № {c.get('sprava')} {c.get('edrsr') or ''}".strip() for c in k)
+    return s
+
+
 def show_id(a):
     klas = load_klas()
     bulo = set()
@@ -144,7 +214,7 @@ def show_id(a):
         if r['id'] in a.id:
             bulo.add(r['id'])
             k = klas.get(r['id'], {})
-            print(f"#{r['id']} {r['riven_nazva']} | {r['sud']} | {r['link']}")
+            print(f"#{r['id']} рівень позиції: {r['riven_nazva']} · тег суду lpd: {r['sud'] or '—'} | {r['link']}")
             if k:
                 print(f"  юрисдикція: {k['yurysdyktsiia']} · тип: {k['typ']}{' / ' + k['pidtyp'] if k.get('pidtyp') else ''} · галузі: {', '.join(k['haluz'])} · {k['chynnist']}"
                       + (f" · розмітка: {k['dzherelo']}" + (f", надійність {k['nadiinist']} ({k['ymovirnist']})" if k.get('ymovirnist') is not None else '') if r['riven'] == 5 else '')
@@ -156,13 +226,13 @@ def show_id(a):
                 print(f"  РЕЗЮМЕ: {k['rezyume']}")
             print(f"  ТЕКСТ: {r['tekst']}")
             for d in r['rishennia']:
-                print(f"  рішення: {d.get('data')} № {d.get('sprava')} провадження {d.get('provadzhennia') or '—'} склад {d.get('sklad') or '—'} {d.get('edrsr') or ''}" + (' — постанова, якою відступлено від позиції' if d.get('vidstup') else '') + (' — постанова, від висновку якої відступлено' if d.get('vidstup_vid') else ''))
+                print(f"  рішення: {rishennia_riadok(d)}")
             for x in r.get('vidstupleno_u') or []:
-                print(f"  ВІДСТУПЛЕНО: {korotko(x)} {x.get('edrsr') or ''} [{x['dzherelo']}]" + (f" — позиція #{x['pozytsii'][0]}" if x.get('pozytsii') else ''))
+                print(f"  ВІДСТУПЛЕНО: {korotko(x)} {x.get('edrsr') or ''} [{x['dzherelo']}; {stan_vidstupu(x)}]" + (f" — позиція #{x['pozytsii'][0]}" if x.get('pozytsii') else ''))
             if (r.get('poznachka') or '').startswith('Змінено') and not r.get('vidstupleno_u'):
                 print('  ВІДСТУПЛЕНО: постанову не встановлено')
             for x in r.get('vidstupleno_vid') or []:
-                print(f"  ВІДСТУПЛЕНО ВІД: {korotko(x)} {x.get('edrsr') or ''} [{x['dzherelo']}]" + (f" — позиція #{x['pozytsii'][0]}" if x.get('pozytsii') else ''))
+                print(f"  ВІДСТУПЛЕНО ВІД: {korotko(x)} {x.get('edrsr') or ''} [{x['dzherelo']}; {stan_vidstupu(x)}]" + (f" — позиція #{x['pozytsii'][0]}" if x.get('pozytsii') else ''))
             if (r.get('poznachka') or '').startswith('З відступом') and not r.get('vidstupleno_vid'):
                 print('  ВІДСТУПЛЕНО ВІД: постанову не встановлено')
             print()
@@ -223,8 +293,11 @@ def search_positions(a, pats):
             continue
         if a.rubryka and not any(a.rubryka.lower() in x.lower() for x in r['rubryky']):
             continue
-        if a.sprava and not any(case_match(a.sprava, d.get('sprava')) for d in r['rishennia']):
-            continue
+        zbihy = []
+        if a.sprava:
+            zbihy = [(d, nep) for d in r['rishennia'] for ok, nep in [case_match_detail(a.sprava, d.get('sprava'))] if ok]
+            if not zbihy:
+                continue
         if a.poznachka and not r['poznachka']:
             continue
         blob = r['nazva'] + '\n' + r['tekst']
@@ -232,35 +305,61 @@ def search_positions(a, pats):
             continue
         n += 1
         if n <= a.limit:
-            d = r['rishennia'][0] if r['rishennia'] else {}
-            mk = f" [{r['poznachka']}]" if r['poznachka'] else ''
+            mk = f" [{r['poznachka']}]" if r.get('poznachka') else ''
             k = klas.get(r['id'])
             if k:
                 mk += f" · {k['typ']}{'/' + k['pidtyp'] if k.get('pidtyp') else ''} {','.join(k['haluz'])}" + (f" (авто, {k['nadiinist']})" if k.get('dzherelo', '').startswith('авто') and r['riven'] == 5 else '')
-            print(f"#{r['id']} {r['riven_nazva']} | {r['sud']} | {d.get('data') or ''} № {d.get('sprava') or '—'}{mk}\n  {r['nazva']}\n  {snippet(r['tekst'], pats)}\n  {r['link']}  {d.get('edrsr') or ''}\n")
+            print(f"#{r['id']} рівень позиції: {r.get('riven_nazva')} · тег суду lpd: {r.get('sud') or '—'}{mk}\n  {r.get('nazva')}\n  {snippet(r.get('tekst') or '', pats)}\n  {r.get('link')}")
+            if zbihy:
+                for d, nep in zbihy:
+                    print(f"  збіг за --sprava: {rishennia_riadok(d, nep)}")
+                inshi = len(r['rishennia']) - len(zbihy)
+                if inshi:
+                    print(f"  інших рішень у позиції: {inshi} (перелік — --id {r['id']})")
+            elif r['rishennia']:
+                d = r['rishennia'][0]
+                print(f"  рішень у позиції: {len(r['rishennia'])}; перше в переліку lpd: {rishennia_riadok(d)}")
+            print("  формулу цитування — лише після --id і звірки постанови в ЄДРСР\n")
     print(f'Знайдено позицій: {n}' + (f' (показано {a.limit})' if n > a.limit else ''))
+
+
+NESUMISNI_Z_DAJDZHESTAMY = (('sprava', '--sprava'), ('riven', '--riven'), ('rubryka', '--rubryka'),
+                            ('poznachka', '--poznachka'), ('haluz', '--haluz'), ('typ', '--typ'), ('pidtyp', '--pidtyp'),
+                            ('bez_kolehii', '--bez-kolehii'))
+
+
+def nesumisni_z_dajdzhestamy(a):
+    """Ключі пошуку позицій, яких дайджести не мають (№ 14): раніше вони мовчки не застосовувалися."""
+    return [k for pole, k in NESUMISNI_Z_DAJDZHESTAMY if getattr(a, pole, None)]
 
 
 def search_digests(a, pats):
     cat = {x['id']: x for x in json.load(open(os.path.join(ROOT, 'dajdzhesty', 'katalog.json'), encoding='utf-8'))}
+    vybrani = [i for i, it in cat.items() if not a.sud or (it.get('sud') or '').lower() == a.sud.lower()]
+    pidkazka = ('Пункт змісту чи сторінка — лише вказівка, де шукати: відкрити сторінку дайджесту й саму постанову '
+                '(і її позицію в базі) перед використанням.')
     if not a.tekst:
-        n = 0
+        n, zi_zmistom = 0, set()
         with open(os.path.join(ROOT, 'dajdzhesty', 'zmist_usi.tsv'), encoding='utf-8') as f:
             for r in csv.DictReader(f, delimiter='\t'):
+                zi_zmistom.add(r['id'])
                 if a.sud and r['sud'].lower() != a.sud.lower():
                     continue
                 if hit(r['punkt'] + ' ' + r['dajdzhest'], pats):
                     n += 1
                     if n <= a.limit:
                         print(f"[{r['sud']}, {r['typ'].lower()}, {r['rik']}] {r['dajdzhest']}\n  с. {r['storinka'] or '?'}: {r['punkt']}\n  dajdzhesty/zmist/{r['id']}.md\n")
+        bez = [i for i in vybrani if i not in zi_zmistom]
         print(f'Знайдено пунктів змісту: {n}' + (f' (показано {a.limit})' if n > a.limit else ''))
+        print(f'Охоплення: зміст є для {len(vybrani) - len(bez)} з {len(vybrani)} дайджестів'
+              + (f'; без змісту: {len(bez)} (шукайте з --tekst)' if bez else '') + '. ' + pidkazka)
         return
-    znaideni = []
-    for i, it in cat.items():
-        if a.sud and it['sud'].lower() != a.sud.lower():
-            continue
+    znaideni, bez_tekstu = [], []
+    for i in vybrani:
+        it = cat[i]
         p = os.path.join(ROOT, 'dajdzhesty', 'tekst', f'{i}.txt.gz')
         if not os.path.exists(p):
+            bez_tekstu.append(i)
             continue
         pages = gzip.open(p, 'rt', encoding='utf-8').read().split('\f')
         found = [k + 1 for k, pg in enumerate(pages) if hit(re.sub(r'\s+', ' ', pg), pats)]
@@ -273,6 +372,9 @@ def search_digests(a, pats):
         print(f"[{it['sud']}, {it['typ'].lower()}, {it['rik']}] {it['nazva']}\n  сторінок зі збігом: {len(found)} — {', '.join(map(str, found[:20]))}{' …' if len(found) > 20 else ''}\n  {snippet(first, pats)}\n  {it['dzherelo'] or it['pdf']}\n")
     n = len(znaideni)
     print(f'Знайдено дайджестів: {n}' + (f' (показано {a.limit}; порядок — за кількістю сторінок зі збігом)' if n > a.limit else ''))
+    print(f'Охоплення: переглянуто текстів {len(vybrani) - len(bez_tekstu)} з {len(vybrani)} дайджестів'
+          + (f'; без файлу тексту: {len(bez_tekstu)} (' + ', '.join(bez_tekstu[:10]) + (' …' if len(bez_tekstu) > 10 else '') + ')'
+             if bez_tekstu else '') + '. ' + pidkazka)
 
 
 def main():
@@ -294,6 +396,10 @@ def main():
     a = ap.parse_args()
     if a.id:
         return show_id(a)
+    if a.dajdzhesty and nesumisni_z_dajdzhestamy(a):
+        sys.exit(f"--dajdzhesty несумісний з {', '.join(nesumisni_z_dajdzhestamy(a))}: дайджести не мають номерів справ, "
+                 "рівнів, рубрик, позначок і класифікації позицій. Приберіть ці ключі або шукайте позиції без --dajdzhesty "
+                 "(у дайджестах можна обмежити лише --sud).")
     pomylka = perevirka(a)
     if pomylka:
         sys.exit(pomylka)

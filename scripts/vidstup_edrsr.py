@@ -174,6 +174,8 @@ def dopovnyty(rows, kesh_path, edrsr=None, sklad_fn=None, log=print):
                 x['sud'] = x.get('sud') or r['sud']
                 x['sklad'] = x.get('sklad') or r.get('sklad') or None
                 x['rekvizyty'] = 'ЄДРСР: ' + r.get('prymitka', '')
+                if x.get('akt') in (None, 'не знайдено в базі'):
+                    x['akt'] = 'ймовірно'   # кілька постанов того самого дня — акт не ідентифіковано (№ 13)
             continue
         if r.get('sprava_edrsr'):
             x['sprava_u_teksti'] = x['sprava']
@@ -183,6 +185,8 @@ def dopovnyty(rows, kesh_path, edrsr=None, sklad_fn=None, log=print):
         x['sud'] = x.get('sud') or r.get('sud') or None
         x['sklad'] = x.get('sklad') or r.get('sklad') or None
         x['rekvizyty'] = 'ЄДРСР'
+        if x.get('akt') in (None, 'не знайдено в базі'):   # дата з тексту + єдина повна постанова в ЄДРСР (№ 13)
+            x['akt'] = 'ідентифіковано (ЄДРСР)'
         n += 1
     zalysh = sum(1 for x in zapysy(rows))
     log(f'відступи (ЄДРСР): реквізити доповнено для {n} зв\'язків; без doc_id лишилося {zalysh}')

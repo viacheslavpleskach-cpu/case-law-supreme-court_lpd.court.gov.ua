@@ -12,7 +12,13 @@ API lpd не заповнює linkedLegalPositions, тому зв'язок ви�
      інакше — «ймовірно»).
   Ручні уточнення — data/vidstupy_ruchni.csv (id;sprava;data;prymitka) мають перевагу.
 Кандидат приймається, лише якщо постанова пізніша за найранішу дату рішень позиції «Змінено».
-Результат: r['vidstupleno_u'] = [{sprava, data, sud, sklad, doc_id, edrsr, pozytsii, dzherelo, nadiinist}].
+Результат: r['vidstupleno_u'] = [{sprava, data, sud, sklad, doc_id, edrsr, pozytsii, dzherelo, nadiinist, akt, kandydaty}].
+
+З 20.12.2026 (аудит практики, раунд 1, № 13) два стани розділено: nadiinist — чи підтверджено сам факт відступу
+(за текстом), akt — чи ідентифіковано постанову: «ідентифіковано» — дату взято з тексту, і в базі за цією справою
+й датою одна постанова; «ймовірно» — дати в тексті немає (її підставлено з бази) або кандидатів кілька (усі — у
+kandydaty); «не знайдено в базі» — справи в базі немає. Сама дата чи ранг складу меж відступу не встановлюють:
+обидві постанови, норму, редакцію й обсяг відступу перевіряти за текстами.
 """
 import base64
 import collections
@@ -163,18 +169,24 @@ def link_departures(rows, cache_dir=None, online=True, ruchni_path=None, threads
             if d.get('sprava'):
                 by_case[norm(d['sprava'])].append((r, d))
 
-    def info(d, dzherelo, nadiinist, pozytsii, via=None):
+    def info(d, dzherelo, nadiinist, pozytsii, via=None, akt='ідентифіковано', kandydaty=None):
         return {'sprava': d.get('sprava'), 'data': d.get('data'), 'sud': d.get('sud'), 'sklad': d.get('sklad'),
                 'doc_id': d.get('doc_id'), 'edrsr': d.get('edrsr'), 'pozytsii': pozytsii,
-                'dzherelo': dzherelo, 'nadiinist': nadiinist, 'cherez': via}
+                'dzherelo': dzherelo, 'nadiinist': nadiinist, 'cherez': via, 'akt': akt, 'kandydaty': kandydaty or []}
 
-    def resolve(case, date, dzherelo, via=None):
+    def resolve(case, date, dzherelo, via=None, data_z_tekstu=True):
+        """data_z_tekstu=False — дату підставлено з бази (найпізніше рішення у справі), а не прочитано в тексті."""
         hits = by_case.get(case, [])
         use = [(r, d) for r, d in hits if date and d.get('data') == date] or ([] if date else hits)
+        if not data_z_tekstu:   # дата з бази не ідентифікує акт: кандидати — усі рішення у справі
+            use = hits or use
         if use:
-            return info(use[0][1], dzherelo, 'підтверджено', sorted({r['id'] for r, d in use}), via)
+            akt, kand = akt_i_kandydaty(use, bool(date) and data_z_tekstu)
+            d0 = max(use, key=lambda x: x[1].get('data') or '')[1] if not data_z_tekstu else use[0][1]
+            return info(d0, dzherelo, 'підтверджено', sorted({r['id'] for r, d in use}), via, akt, kand)
         return {'sprava': case, 'data': date, 'sud': None, 'sklad': None, 'doc_id': None, 'edrsr': None,
-                'pozytsii': [], 'dzherelo': dzherelo, 'nadiinist': 'підтверджено', 'cherez': via}
+                'pozytsii': [], 'dzherelo': dzherelo, 'nadiinist': 'підтверджено', 'cherez': via,
+                'akt': 'не знайдено в базі', 'kandydaty': []}
 
     mention = collections.defaultdict(list)  # № справи → [(позиція, речення, позиція в реченні)]
     for r in rows:
@@ -197,11 +209,12 @@ def link_departures(rows, cache_dir=None, online=True, ruchni_path=None, threads
             before = [(m, c) for m, c in cs if m.start() < k]
             after = [(m, c) for m, c in cs if m.start() > k] if PASSIVE.search(s) else []
             for m, c in (before or after):
-                dt = date_near(s, m.start()) or max([d.get('data') or '' for _, d in by_case.get(c, [])], default='')
+                dt_t = date_near(s, m.start())
+                dt = dt_t or max([d.get('data') or '' for _, d in by_case.get(c, [])], default='')
                 if dt and dt > d0 and c not in own:
-                    found.setdefault((c, dt), resolve(c, dt, 'текст позиції'))
+                    found.setdefault((c, dt), resolve(c, dt, 'текст позиції', data_z_tekstu=bool(dt_t)))
                 elif dt and c in own and dt >= d0 and len(own) == 1 and PASSIVE.search(s):
-                    own_cand.append((c, dt))  # lpd прив'язала до позиції саму постанову, яка відступила
+                    own_cand.append((c, dt, bool(dt_t)))  # lpd прив'язала до позиції саму постанову, яка відступила
 
         # Б: інші позиції
         for c in own:
@@ -215,12 +228,13 @@ def link_departures(rows, cache_dir=None, online=True, ruchni_path=None, threads
                     cc = norm(m.group(1))
                     if m.start() >= k or cc in own or cc in pown:
                         continue
-                    dt = date_near(s, m.start()) or max([d.get('data') or '' for _, d in by_case.get(cc, [])], default='')
+                    dt_t = date_near(s, m.start())
+                    dt = dt_t or max([d.get('data') or '' for _, d in by_case.get(cc, [])], default='')
                     if dt and dt > d0:
-                        others.append((cc, dt))
+                        others.append((cc, dt, bool(dt_t)))
                 if others:
-                    for cc, dt in others:
-                        found.setdefault((cc, dt), resolve(cc, dt, f"текст позиції #{p['id']}", p['id']))
+                    for cc, dt, z_t in others:
+                        found.setdefault((cc, dt), resolve(cc, dt, f"текст позиції #{p['id']}", p['id'], data_z_tekstu=z_t))
                     continue
                 ds = [d for d in p['rishennia'] if (d.get('data') or '') > d0 and norm(d.get('sprava')) not in own]
                 if not ds and (p.get('poznachka') or '').startswith('З відступом'):
@@ -241,8 +255,8 @@ def link_departures(rows, cache_dir=None, online=True, ruchni_path=None, threads
                     if c not in own and dt > dmax:
                         found.setdefault((c, dt), resolve(c, dt, 'текст позиції'))
         if not found:
-            for c, dt in own_cand:
-                found.setdefault((c, dt), resolve(c, dt, 'текст позиції'))
+            for c, dt, z_t in own_cand:
+                found.setdefault((c, dt), resolve(c, dt, 'текст позиції', data_z_tekstu=z_t))
         # якщо є рішення, знайдене в базі, невстановлені з тією самою датою (описки в тексті) відкидаються
         dates_ok = {v['data'] for v in found.values() if v['doc_id']}
         lst = [v for v in found.values() if v['doc_id'] or v['data'] not in dates_ok]
@@ -306,6 +320,20 @@ def link_departures(rows, cache_dir=None, online=True, ruchni_path=None, threads
     return sum(1 for r in mod if r['vidstupleno_u']), len(mod)
 
 
+def akt_i_kandydaty(use, date_z_tekstu):
+    """(akt, kandydaty) за знайденими рішеннями (№ 13): ідентифіковано — дата з тексту і одна постанова."""
+    docs = {}
+    for _, d in use:
+        docs.setdefault(d.get('doc_id') or (d.get('sprava'), d.get('data')), d)
+    kandydaty = [{'sprava': d.get('sprava'), 'data': d.get('data'), 'doc_id': d.get('doc_id'), 'edrsr': d.get('edrsr')}
+                 for d in sorted(docs.values(), key=lambda d: d.get('data') or '')]
+    if not docs:
+        return 'не знайдено в базі', []
+    if date_z_tekstu and len(docs) == 1:
+        return 'ідентифіковано', kandydaty
+    return 'ймовірно', kandydaty
+
+
 def korotko(v):
     """«ОП КЦС 24.02.2025 № 395/2693/23» — для покажчиків і таблиць."""
     d = v.get('data') or ''
@@ -314,7 +342,9 @@ def korotko(v):
     sud = v.get('sud') if sk in ('ОП', 'палата', 'колегія') and v.get('sud') not in (None, '', 'Велика Палата') else ''
     head = ' '.join(x for x in (sk, sud) if x)
     s = f"{head} {dd} № {v.get('sprava')}".strip()
-    return s + (' (ймовірно)' if v.get('nadiinist') == 'ймовірно' else '')
+    if v.get('nadiinist') == 'ймовірно':
+        return s + ' (ймовірно)'
+    return s + (' (акт — ймовірно)' if v.get('akt') == 'ймовірно' else '')
 
 
 # ---------- позиції «З відступом»: від яких постанов відступлено ----------
@@ -355,15 +385,17 @@ def link_indented(rows, cache_dir=None, online=True, threads=3, log=print):
                 by_case[norm(d['sprava'])].append((r, d))
 
     def resolve(case, date, before, dzherelo, nadiinist):
+        """Без дати — усі рішення у справі до дати постанови з відступом: акт «ймовірно», кандидати — усі (№ 13;
+        до 20.12.2026 бралася остання з них як підтверджена)."""
         hits = by_case.get(case, [])
         use = [(r, d) for r, d in hits if date and d.get('data') == date]
         if not use and not date:
-            cand = sorted([(r, d) for r, d in hits if (d.get('data') or '') < before], key=lambda x: x[1].get('data') or '')
-            use = [x for x in cand if x[1].get('data') == cand[-1][1].get('data')] if cand else []
-        d0 = use[0][1] if use else {}
+            use = sorted([(r, d) for r, d in hits if (d.get('data') or '') < before], key=lambda x: x[1].get('data') or '')
+        akt, kand = akt_i_kandydaty(use, bool(date))
+        d0 = use[-1][1] if use else {}
         return {'sprava': d0.get('sprava') or case, 'data': d0.get('data') or date, 'sud': d0.get('sud'), 'sklad': d0.get('sklad'),
                 'doc_id': d0.get('doc_id'), 'edrsr': d0.get('edrsr'), 'pozytsii': sorted({r['id'] for r, d in use}),
-                'dzherelo': dzherelo, 'nadiinist': nadiinist}
+                'dzherelo': dzherelo, 'nadiinist': nadiinist, 'akt': akt, 'kandydaty': kand}
 
     rev = collections.defaultdict(list)
     for m in rows:
@@ -406,7 +438,10 @@ def link_indented(rows, cache_dir=None, online=True, threads=3, log=print):
                 found.setdefault((norm(d.get('sprava')), d.get('data')),
                                  {'sprava': d.get('sprava'), 'data': d.get('data'), 'sud': d.get('sud'), 'sklad': d.get('sklad'),
                                   'doc_id': d.get('doc_id'), 'edrsr': d.get('edrsr'), 'pozytsii': [m['id']],
-                                  'dzherelo': f"позиція #{m['id']} «Змінено»", 'nadiinist': 'підтверджено'})
+                                  'dzherelo': f"позиція #{m['id']} «Змінено»", 'nadiinist': 'підтверджено',
+                                  # акт — найпізніше рішення позиції «Змінено»; якщо їх кілька, це припущення
+                                  'akt': 'ідентифіковано' if len(md) == 1 else 'ймовірно',
+                                  'kandydaty': akt_i_kandydaty([(m, y) for y in md], False)[1] if len(md) > 1 else []})
         for k, v in from_text(r['tekst'], own_dep, d_dep, 'текст позиції', 'підтверджено').items():
             if not any(k[0] == f[0] and (not k[1] or not f[1] or k[1] == f[1]) for f in found):
                 found[k] = v
