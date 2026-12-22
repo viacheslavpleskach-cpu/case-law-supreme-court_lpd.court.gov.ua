@@ -28,8 +28,11 @@ OR між словами чи фразами — будь-яке з них, NOT 
 і ідентифікація акта (akt: «ідентифіковано» / «ймовірно» з кандидатами); --dajdzhesty з ключами позицій
 (--sprava, --riven, --rubryka, --poznachka, --haluz, --typ, --pidtyp, --bez-kolehii) — помилка; у дайджестах
 показано охоплення (дайджести без змісту чи тексту).
+
+З 22.12.2026 порожній, обрізаний чи неповний файл бази (позиції, класифікація — також за кількістю у звітах; каталог і зміст
+дайджестів) — зупинка з поясненням, а не «Знайдено позицій: 0» чи неповна видача; пошкоджений текст дайджесту названо окремо.
 """
-import argparse, csv, gzip, json, os, re, sys
+import argparse, csv, gzip, json, os, re, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vidstup_zviazky import korotko
 
@@ -182,15 +185,64 @@ def snippet(text, pats, w=160):
     return ('…' if s else '') + text[s:m.end() + w].replace('\n', ' ') + '…'
 
 
-def load_klas():
-    k = {}
-    for fn in ('klasyfikatsiia.jsonl', 'klasyfikatsiia_kolehii.jsonl'):
-        p = os.path.join(ROOT, 'data', fn)
-        if os.path.exists(p):
-            for l in open(p, encoding='utf-8'):
+class BazaPoshkodzhena(Exception):
+    """Файл бази порожній, обрізаний чи не того типу: «знайдено 0» за ним не можна (22.12.2026)."""
+
+
+VIDNOVYTY = 'Відновіть базу (новий клон репозиторію або git checkout -- data dajdzhesty) і повторіть.'
+
+
+def ochikuvano(zvit):
+    """Кількість записів зі службового звіту бази (statystyka.json, klasyfikatsiia*_zvit.json); None — невідома."""
+    try:
+        with open(os.path.join(ROOT, 'data', zvit), encoding='utf-8') as f:
+            n = json.load(f)['pozytsii']
+        return n if isinstance(n, int) and not isinstance(n, bool) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def chytaty_jsonl(fn, zvit):
+    """Записи data/<fn>; порожній чи обрізаний файл, рядок не того типу, інша кількість, ніж у звіті, — BazaPoshkodzhena."""
+    rez, n = [], 0
+    try:
+        with open(os.path.join(ROOT, 'data', fn), encoding='utf-8') as f:
+            for n, l in enumerate(f, 1):
                 d = json.loads(l)
-                k[d['id']] = d
-    return k
+                if not isinstance(d, dict) or 'id' not in d:
+                    raise ValueError('не той тип даних')
+                rez.append(d)
+    except FileNotFoundError:
+        raise BazaPoshkodzhena(f'data/{fn}: файла немає')
+    except ValueError as e:
+        raise BazaPoshkodzhena(f'data/{fn}: рядок {max(n, 1)} не читається ({str(e)[:60]})')
+    ochik = ochikuvano(zvit)
+    if not rez or (ochik is not None and ochik != len(rez)):
+        raise BazaPoshkodzhena(f'data/{fn}: записів {len(rez)}' + (f' замість {ochik} (data/{zvit})' if ochik is not None else ''))
+    return rez
+
+
+def pozytsii():
+    return chytaty_jsonl('pozytsii.jsonl', 'statystyka.json')
+
+
+def katalog():
+    """dajdzhesty/katalog.json — перелік дайджестів."""
+    try:
+        with open(os.path.join(ROOT, 'dajdzhesty', 'katalog.json'), encoding='utf-8') as f:
+            k = json.load(f)
+        if not (isinstance(k, list) and k and all(isinstance(x, dict) and x.get('id') for x in k)):
+            raise ValueError('порожній або не той тип даних')
+        return k
+    except (OSError, ValueError) as e:
+        raise BazaPoshkodzhena(f'dajdzhesty/katalog.json не читається ({str(e)[:80]})')
+
+
+def load_klas():
+    """Класифікація позицій; пошкоджений файл не замовчується: інакше --haluz і --typ мовчки губили б позиції."""
+    return {d['id']: d for fn, zvit in (('klasyfikatsiia.jsonl', 'klasyfikatsiia_zvit.json'),
+                                        ('klasyfikatsiia_kolehii.jsonl', 'klasyfikatsiia_kolehii_zvit.json'))
+            for d in chytaty_jsonl(fn, zvit)}
 
 
 def stan_vidstupu(x):
@@ -209,8 +261,7 @@ def stan_vidstupu(x):
 def show_id(a):
     klas = load_klas()
     bulo = set()
-    for l in open(os.path.join(ROOT, 'data', 'pozytsii.jsonl'), encoding='utf-8'):
-        r = json.loads(l)
+    for r in pozytsii():
         if r['id'] in a.id:
             bulo.add(r['id'])
             k = klas.get(r['id'], {})
@@ -264,9 +315,9 @@ def perevirka(a):
             return f'--pidtyp: «{a.pidtyp}» не входить у жоден підтип. Можливі: {"; ".join(pidtypy)}'
     if a.sud:
         if a.dajdzhesty:
-            sudy = sorted({x['sud'] for x in json.load(open(os.path.join(ROOT, 'dajdzhesty', 'katalog.json'), encoding='utf-8')) if x.get('sud')})
+            sudy = sorted({x['sud'] for x in katalog() if x.get('sud')})
         else:
-            sudy = sorted({json.loads(l)['sud'] or '' for l in open(os.path.join(ROOT, 'data', 'pozytsii.jsonl'), encoding='utf-8')} - {''})
+            sudy = sorted({r['sud'] or '' for r in pozytsii()} - {''})
         kanon = next((x for x in sudy if x.lower() == a.sud.strip().lower()), None) \
             or next((k for k, v in SUD_SYNONIMY.items() if a.sud.strip().lower() in v and k in sudy), None)
         if not kanon:
@@ -278,8 +329,7 @@ def perevirka(a):
 def search_positions(a, pats):
     n = 0
     klas = load_klas()
-    for l in open(os.path.join(ROOT, 'data', 'pozytsii.jsonl'), encoding='utf-8'):
-        r = json.loads(l)
+    for r in pozytsii():
         if a.bez_kolehii and r['riven'] == 5:
             continue
         if a.haluz or a.typ or a.pidtyp:
@@ -334,34 +384,53 @@ def nesumisni_z_dajdzhestamy(a):
 
 
 def search_digests(a, pats):
-    cat = {x['id']: x for x in json.load(open(os.path.join(ROOT, 'dajdzhesty', 'katalog.json'), encoding='utf-8'))}
+    cat = {x['id']: x for x in katalog()}
     vybrani = [i for i, it in cat.items() if not a.sud or (it.get('sud') or '').lower() == a.sud.lower()]
     pidkazka = ('Пункт змісту чи сторінка — лише вказівка, де шукати: відкрити сторінку дайджесту й саму постанову '
                 '(і її позицію в базі) перед використанням.')
     if not a.tekst:
         n, zi_zmistom = 0, set()
-        with open(os.path.join(ROOT, 'dajdzhesty', 'zmist_usi.tsv'), encoding='utf-8') as f:
-            for r in csv.DictReader(f, delimiter='\t'):
-                zi_zmistom.add(r['id'])
-                if a.sud and r['sud'].lower() != a.sud.lower():
-                    continue
-                if hit(r['punkt'] + ' ' + r['dajdzhest'], pats):
-                    n += 1
-                    if n <= a.limit:
-                        print(f"[{r['sud']}, {r['typ'].lower()}, {r['rik']}] {r['dajdzhest']}\n  с. {r['storinka'] or '?'}: {r['punkt']}\n  dajdzhesty/zmist/{r['id']}.md\n")
+        zmist = os.path.join(ROOT, 'dajdzhesty', 'zmist_usi.tsv')
+        if not os.path.isfile(zmist):
+            raise BazaPoshkodzhena('dajdzhesty/zmist_usi.tsv: файла немає')
+        try:
+            with open(zmist, encoding='utf-8') as f:
+                ryadky = list(csv.DictReader(f, delimiter='\t'))
+            if any(None in r.values() or 'id' not in r for r in ryadky):
+                raise ValueError
+        except (ValueError, csv.Error):
+            raise BazaPoshkodzhena('dajdzhesty/zmist_usi.tsv обрізаний чи не того типу')
+        for r in ryadky:
+            zi_zmistom.add(r['id'])
+            if a.sud and r['sud'].lower() != a.sud.lower():
+                continue
+            if hit(r['punkt'] + ' ' + r['dajdzhest'], pats):
+                n += 1
+                if n <= a.limit:
+                    print(f"[{r['sud']}, {r['typ'].lower()}, {r['rik']}] {r['dajdzhest']}\n  с. {r['storinka'] or '?'}: {r['punkt']}\n  dajdzhesty/zmist/{r['id']}.md\n")
+        if not zi_zmistom:
+            raise BazaPoshkodzhena('dajdzhesty/zmist_usi.tsv порожній')
         bez = [i for i in vybrani if i not in zi_zmistom]
         print(f'Знайдено пунктів змісту: {n}' + (f' (показано {a.limit})' if n > a.limit else ''))
         print(f'Охоплення: зміст є для {len(vybrani) - len(bez)} з {len(vybrani)} дайджестів'
               + (f'; без змісту: {len(bez)} (шукайте з --tekst)' if bez else '') + '. ' + pidkazka)
         return
-    znaideni, bez_tekstu = [], []
+    znaideni, bez_tekstu, poshkodzheni = [], [], []
     for i in vybrani:
         it = cat[i]
         p = os.path.join(ROOT, 'dajdzhesty', 'tekst', f'{i}.txt.gz')
         if not os.path.exists(p):
             bez_tekstu.append(i)
             continue
-        pages = gzip.open(p, 'rt', encoding='utf-8').read().split('\f')
+        try:
+            with gzip.open(p, 'rt', encoding='utf-8') as f:
+                tekst = f.read()
+        except (OSError, EOFError, ValueError, zlib.error):
+            tekst = ''
+        if not tekst.strip():                       # порожній чи обрізаний файл — не «переглянуто»
+            poshkodzheni.append(i)
+            continue
+        pages = tekst.split('\f')
         found = [k + 1 for k, pg in enumerate(pages) if hit(re.sub(r'\s+', ' ', pg), pats)]
         if found:
             znaideni.append((it, pages, found))
@@ -372,12 +441,21 @@ def search_digests(a, pats):
         print(f"[{it['sud']}, {it['typ'].lower()}, {it['rik']}] {it['nazva']}\n  сторінок зі збігом: {len(found)} — {', '.join(map(str, found[:20]))}{' …' if len(found) > 20 else ''}\n  {snippet(first, pats)}\n  {it['dzherelo'] or it['pdf']}\n")
     n = len(znaideni)
     print(f'Знайдено дайджестів: {n}' + (f' (показано {a.limit}; порядок — за кількістю сторінок зі збігом)' if n > a.limit else ''))
-    print(f'Охоплення: переглянуто текстів {len(vybrani) - len(bez_tekstu)} з {len(vybrani)} дайджестів'
+    print(f'Охоплення: переглянуто текстів {len(vybrani) - len(bez_tekstu) - len(poshkodzheni)} з {len(vybrani)} дайджестів'
           + (f'; без файлу тексту: {len(bez_tekstu)} (' + ', '.join(bez_tekstu[:10]) + (' …' if len(bez_tekstu) > 10 else '') + ')'
-             if bez_tekstu else '') + '. ' + pidkazka)
+             if bez_tekstu else '')
+          + (f'; файл тексту пошкоджено — не переглянуто: {len(poshkodzheni)} (' + ', '.join(poshkodzheni[:10]) + ')' if poshkodzheni else '')
+          + '. ' + pidkazka)
 
 
 def main():
+    try:
+        return _main()
+    except BazaPoshkodzhena as e:
+        sys.exit(f'База пошкоджена чи неповна — пошук зупинено: {e}. {VIDNOVYTY}')
+
+
+def _main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('zapyt', nargs='?', default='')
     ap.add_argument('--riven', type=int, choices=range(1, 6), metavar='{1..5}', help='1 зразкові, 2 +ВП, 3 +ОП, 4 +палати, 5 усі')
