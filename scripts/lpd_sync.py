@@ -33,6 +33,8 @@ PAUSE = 0.7
 RANKS = {1: 'Зразкова справа', 2: 'Велика Палата', 3: "Об'єднана палата", 4: 'Палата', 5: 'Колегія суддів'}
 COURT_BY_LEGACY = {1: '9931', 2: '9941', 3: '9951', 5: '9911', 6: '9921'}
 COURT_NAME = {'9931': 'КЦС', '9941': 'ККС', '9951': 'Велика Палата', '9911': 'КГС', '9921': 'КАС'}
+ROOT_COURT = {'Велика Палата': 'Велика Палата', 'Касаційний адміністративний суд': 'КАС', 'Касаційний господарський суд': 'КГС',
+              'Касаційний кримінальний суд': 'ККС', 'Касаційний цивільний суд': 'КЦС'}
 MARK = {'indented': 'З відступом', 'modified': 'Змінено (від позиції відступлено)'}
 
 # рубрики-маркери рівня
@@ -294,6 +296,21 @@ def norm_sprava(s):
     return s
 
 
+def sud_pozytsii(rank, docs, koreni, tag=None):
+    """Суд позиції — за рівнем і рубрикою, а не за першим рішенням (з 22.12.2026): порядок рішень на lpd нічого не означає,
+    і після додавання рішення іншого суду ОП КГС ставала «КЦС» (#12268).
+    1) Велика Палата — завжди «Велика Палата»; 2) зразкова справа, ОП, палата — суд рішення, яке дало цей рівень;
+    3) якщо таких судів кілька або рівень рішеннями не підтверджено (зокрема колегії) — той із судів рішень, що є кореневою
+    рубрикою позиції; 4) інакше — перше рішення, тег lpd, рубрика. koreni — кореневі рубрики в порядку lpd."""
+    if rank == 2:
+        return 'Велика Палата'
+    sklad = {3: 'ОП', 4: 'палата'}.get(rank)
+    riven = [d['sud'] for d in docs if d.get('sud') and (d.get('zrazkova') if rank == 1 else sklad and d.get('sklad') == sklad)]
+    sudy = riven or [d['sud'] for d in docs if d.get('sud')]
+    rubryky = [ROOT_COURT[k] for k in koreni if k in ROOT_COURT]
+    return next((x for x in rubryky if x in sudy), None) or next(iter(sudy), None) or tag or next(iter(rubryky), None)
+
+
 def build(raw, heads):
     cats = {c['id']: c for c in raw['categories']}
     pal_exact, pal_zr = load_palaty()
@@ -315,8 +332,6 @@ def build(raw, heads):
         return s
 
     dmeta = {d['id']: d for d in raw.get('documents', [])}
-    root_court = {'Велика Палата': 'Велика Палата', 'Касаційний адміністративний суд': 'КАС', 'Касаційний господарський суд': 'КГС',
-                  'Касаційний кримінальний суд': 'ККС', 'Касаційний цивільний суд': 'КЦС'}
     rows = []
     for r in raw['positions']:
         text = plain(r.get('text'))
@@ -357,7 +372,7 @@ def build(raw, heads):
         if rank == 5 and re.search(r"(?:у\s+складі|постанов\w*)\s+(?:ОП|об.{0,3}єднан\w*\s+палати)\s+К[ЦГАК]С", blob[:600]) and not sklady:
             rank = 3
         paths = [path(c) for c in cat_ids]
-        sud = tag or next((d['sud'] for d in docs if d['sud']), None) or next((root_court.get(p[0]) for p in paths if p and p[0] in root_court), None)
+        sud = sud_pozytsii(rank, docs, [p[0] for p in paths if p], tag)
         riven_nazva = RANKS[rank]
         if rank == 4 and a & CAT_OP_OR_PALATA and not sklady:
             riven_nazva = 'Палата або ОП (ККС, уточнити за рішенням)'
@@ -572,11 +587,12 @@ def diff(rows):
 def zviazky(a):
     """Перерахунок зв'язків відступу без звернень до lpd (з 20.12.2026; аудит практики, етап 2, пропозиція
     «Можливості покращення»): позиції — з data/pozytsii.jsonl, повні тексти — кеш cache/povni_teksty, реквізити з ЄДРСР —
-    кеш data/vidstupy_edrsr.csv (з --edrsr — і нові). Переписує pozytsii.jsonl і .csv, rishennia.csv, vidstupy.csv і
+    кеш data/vidstupy_edrsr.csv (з --edrsr — і нові); поле sud — за sud_pozytsii (з 22.12.2026). Переписує pozytsii.jsonl і .csv, rishennia.csv, vidstupy.csv і
     покажчики за рівнем; рубрики, ЄСПЛ, статистику й журнал змін не чіпає. Далі — як після повного оновлення:
     klasyfikatsiia.py, storinka.py, indeksy_haluzi.py, excel_praktyka.py."""
     rows = [json.loads(l) for l in open(os.path.join(DATA, 'pozytsii.jsonl'), encoding='utf-8')]
     for r in rows:
+        r['sud'] = sud_pozytsii(r['riven'], r['rishennia'], [p.split(' / ')[0] for p in r['rubryky']], r['sud'])
         r.pop('vidstupleno_u', None); r.pop('vidstupleno_vid', None)
         for d in r['rishennia']:
             d.pop('vidstup', None); d.pop('vidstup_vid', None)

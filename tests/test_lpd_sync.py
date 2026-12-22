@@ -61,5 +61,37 @@ class VidstupZaTekstom(unittest.TestCase):
         self.assertEqual(rows[0]['rishennia'][0]['sprava'], '990SCGC/11/24')
 
 
+def rish(sud, sklad='колегія', zrazkova=False):
+    return {'sud': sud, 'sklad': sklad, 'zrazkova': zrazkova}
+
+
+class SudPozytsii(unittest.TestCase):
+    KGS, KCS, KAS, VP = 'Касаційний господарський суд', 'Касаційний цивільний суд', 'Касаційний адміністративний суд', 'Велика Палата'
+
+    def test_op_za_rishenniam_op(self):                   # 12268: перші рішення — колегії КЦС, ОП — КГС
+        d = [rish('КЦС'), rish('КЦС'), rish('КГС'), rish('КГС', 'ОП')]
+        self.assertEqual(L.sud_pozytsii(3, d, [self.KGS]), 'КГС')
+        self.assertEqual(L.sud_pozytsii(3, d, [self.KGS], tag='КЦС'), 'КГС')
+
+    def test_op_inshoho_sudu_nizh_rubryka(self):          # 4271: рубрика КЦС, але ОП — КГС
+        self.assertEqual(L.sud_pozytsii(3, [rish('КЦС'), rish('КГС', 'ОП')], [self.KCS]), 'КГС')
+
+    def test_op_dvokh_sudiv_za_rubrykoiu(self):           # 5163
+        self.assertEqual(L.sud_pozytsii(3, [rish('КГС', 'ОП'), rish('КЦС', 'ОП')], [self.KCS]), 'КЦС')
+
+    def test_velyka_palata(self):                         # 14888: першими додано рішення колегій
+        self.assertEqual(L.sud_pozytsii(2, [rish('КЦС'), rish('Велика Палата', 'ВП')], [self.VP]), 'Велика Палата')
+
+    def test_kolehiia_za_rubrykoiu(self):                 # 15811
+        self.assertEqual(L.sud_pozytsii(5, [rish('КАС'), rish('КГС')], [self.KGS]), 'КГС')
+
+    def test_rubryka_ne_zaminiuie_sud_rishen(self):       # 13252: рубрика ВП, рішення лише колегії КАС
+        self.assertEqual(L.sud_pozytsii(5, [rish('КАС')], [self.VP]), 'КАС')
+
+    def test_bez_rishen(self):
+        self.assertEqual(L.sud_pozytsii(5, [], [self.KAS]), 'КАС')
+        self.assertIsNone(L.sud_pozytsii(5, [], []))
+
+
 if __name__ == '__main__':
     unittest.main()
