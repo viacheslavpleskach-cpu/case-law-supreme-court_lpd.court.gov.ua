@@ -135,7 +135,7 @@ class Povnota(Baza):
                          ('триманю*', []), ('д*', [1, 2, 4])):
             with self.subTest(q):
                 self.assertEqual(self.ids(q), ochik)
-        for q in ('OR строк', 'строк OR', 'строк NOT', 'строк NOT OR давності', '"строк', '«строк', 'давності “строк'):
+        for q in ('OR строк', 'строк OR', 'строк NOT', 'строк NOT OR давності', 'строк* OR NOT давності суд', '"строк', '«строк', 'давності “строк'):
             with self.subTest(q):
                 o, z = self.cli(q)
                 self.assertEqual((o, z.startswith('Помилка в запиті: ')), ('', True), z)
