@@ -86,6 +86,35 @@ class N11Sufiks(unittest.TestCase):
         self.assertIn('неповний збіг', v)
 
 
+class NomerSpravy(unittest.TestCase):
+    """24.12.2026 (повний аудит 23.12.2026, № 2): «№ …», «справа № …» — той самий запит; 0 за --sprava — з поясненням."""
+    def pusk(self, sprava):
+        with tempfile.TemporaryDirectory() as t:
+            baza(t, [pozytsiia(3, [dict(sprava='111/22/23-ц', data='2022-01-01', edrsr='C')])])
+            out = io.StringIO()
+            with patch.object(P, 'ROOT', t), patch.object(P, 'load_klas', return_value={}), contextlib.redirect_stdout(out), \
+                    patch.object(sys, 'argv', ['poshuk.py', '--sprava', sprava]):
+                try:
+                    P.main()
+                except SystemExit as e:
+                    return str(e)
+            return out.getvalue()
+
+    def test_rivnist(self):
+        etalon = self.pusk('111/22/23-ц')
+        self.assertIn('Знайдено позицій: 1', etalon)
+        for z in ('№ 111/22/23-ц', '№111/22/23-ц', 'справа № 111/22/23-ц', 'у справі № 111/22/23-ц', '«111/22/23-ц»'):
+            self.assertEqual(self.pusk(z), etalon, z)
+
+    def test_nul_i_pomylky(self):
+        self.assertIn('не означає', self.pusk('111/99/23'))
+        self.assertIn('«111/22/23-ц»', self.pusk('111/22/2023-ц'))
+        for z in ('', 'абв', '111/22/23, 111/23/23', '111/22/23 111/23/23'):
+            self.assertIn('--sprava', self.pusk(z), z)
+        for n in ('990SCGC/12/24', '1-кп-2223/24', '10/б-711'):
+            self.assertEqual(P.nomer_spravy('справа № ' + n), n)
+
+
 class N12Sklad(unittest.TestCase):
     """№ 12: рівень позиції ≠ склад акта; склад — для кожного рішення з джерелом або «не визначено»."""
 

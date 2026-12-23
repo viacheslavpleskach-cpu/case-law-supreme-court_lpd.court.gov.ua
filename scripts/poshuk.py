@@ -32,6 +32,8 @@ OR між словами чи фразами — будь-яке з них, NOT 
 З 22.12.2026 порожній, обрізаний чи неповний файл бази (позиції, класифікація — також за кількістю у звітах; каталог і зміст
 дайджестів) — зупинка з поясненням, а не «Знайдено позицій: 0» чи неповна видача; пошкоджений текст дайджесту названо окремо.
 З 22.12.2026 «OR NOT» у запиті — помилка з поясненням: раніше умова мовчки читалася інакше, ніж написано.
+З 24.12.2026 --sprava приймає «№ …» і «справа № …» (раніше — «Знайдено позицій: 0» без попередження); кілька номерів чи рядок без
+цифр — помилка; за номером із роком чотирма цифрами — підказка.
 """
 import argparse, csv, gzip, json, os, re, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -56,6 +58,21 @@ def norm_case(s):
 def case_base(s):
     """№ справи без літерного суфікса: «587/1382/15-ц» → «587/1382/15»."""
     return re.sub(r'-[^\W\d_]{1,3}$', '', norm_case(s))
+
+
+def nomer_spravy(s):
+    """Номер справи з --sprava: «№», «справа №» і лапки — не частина номера; один номер за раз."""
+    t = re.sub(r'^[\s"«“„(]*(?:у\s+)?(?:номер\s+)?(?:справ\w*(?=[\s№:]))?[\s№:]*', '', s or '', flags=re.I).strip(' "«»“”„()')
+    if not re.search(r'\d', t):
+        raise ZapytError(f'--sprava «{s}»: немає номера справи (приклад: 990SCGC/12/24)')
+    if re.search(r'[,;]', t) or len(re.findall(r'\d+/\d+/\d{2}(?!\d)', t)) > 1:
+        raise ZapytError(f'--sprava «{s}»: потрібен один номер — для кожної справи окремий запуск')
+    return t
+
+
+def pidkazka_nomera(n):
+    m = re.fullmatch(r'(\d+/\d+)/20(\d\d)(-\D{1,4})?', norm_case(n))
+    return f'Рік у номері справи пишуть двома цифрами: «{m[1]}/{m[2]}{(m[3] or "").lower()}».' if m else ''
 
 
 SUFIKS = re.compile(r'-([^\W\d_]{1,3})$')
@@ -374,6 +391,9 @@ def search_positions(a, pats):
                 print(f"  рішень у позиції: {len(r['rishennia'])}; перше в переліку lpd: {rishennia_riadok(d)}")
             print("  формулу цитування — лише після --id і звірки постанови в ЄДРСР\n")
     print(f'Знайдено позицій: {n}' + (f' (показано {a.limit})' if n > a.limit else ''))
+    if not n and a.sprava:
+        print(f'За номером «{a.sprava}» позицій у базі lpd немає — це не означає, що немає рішень Верховного Суду в цій справі. '
+              + pidkazka_nomera(a.sprava))
 
 
 NESUMISNI_Z_DAJDZHESTAMY = (('sprava', '--sprava'), ('riven', '--riven'), ('rubryka', '--rubryka'),
@@ -481,6 +501,11 @@ def _main():
         sys.exit(f"--dajdzhesty несумісний з {', '.join(nesumisni_z_dajdzhestamy(a))}: дайджести не мають номерів справ, "
                  "рівнів, рубрик, позначок і класифікації позицій. Приберіть ці ключі або шукайте позиції без --dajdzhesty "
                  "(у дайджестах можна обмежити лише --sud).")
+    if a.sprava is not None:
+        try:
+            a.sprava = nomer_spravy(a.sprava)
+        except ZapytError as e:
+            sys.exit(str(e))
     pomylka = perevirka(a)
     if pomylka:
         sys.exit(pomylka)

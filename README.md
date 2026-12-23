@@ -61,7 +61,7 @@
 ```bash
 python3 scripts/poshuk.py "дисциплінарн* скарг*" --riven 2          # зразкові + ВП
 python3 scripts/poshuk.py "строк* звернення" --sud КАС --riven 4
-python3 scripts/poshuk.py --sprava 990/61/26
+python3 scripts/poshuk.py --sprava 990/61/26                             # можна «№ 990/61/26», «справа № 990/61/26»; один номер за раз
 python3 scripts/poshuk.py "відступ*" --poznachka
 python3 scripts/poshuk.py "дисциплінарн* NOT кримінальн*"   # OR, NOT (не «OR NOT»); апострофи ' ’ ʼ ` рівнозначні
 python3 scripts/poshuk.py "електронн* доказ*" --dajdzhesty            # пункти змісту дайджестів
