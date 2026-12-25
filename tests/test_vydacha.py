@@ -301,6 +301,17 @@ class PrymitkyZmistu(Baza):
         with patch.object(P, 'ROOT', koren):
             self.assertLessEqual(set(P.load_prymitky()), {r['id'] for r in P.pozytsii()})
 
+    def test_chuzha_postanova(self):
+        """№ 11310: lpd прив'язав чужу постанову (реєстр пропозицій, № 423) — примітка називає правильну. Коли lpd виправить
+        прив'язку, тест пропускається з нагадуванням: рядок із prymitky_zmistu.csv треба вилучити."""
+        koren = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with patch.object(P, 'ROOT', koren):
+            r = P.prymitka_riadok(P.load_prymitky()[11310][0])
+            sprava = [x['sprava'] for z in P.pozytsii() if z['id'] == 11310 for x in z['rishennia']]
+        self.assertIn('№ 640/3223/21', r)
+        if sprava != ['420/9461/22']:
+            self.skipTest(f'№ 11310: прив\'язка в lpd змінилася ({sprava}) — вилучити рядок із data/prymitky_zmistu.csv')
+
 
 if __name__ == '__main__':
     unittest.main()
