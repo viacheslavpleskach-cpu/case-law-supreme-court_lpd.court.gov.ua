@@ -243,5 +243,38 @@ class Dajdzhesty(Baza):
         self.assertIn('zmist_usi.tsv обрізаний', self.cli('строк*', '--dajdzhesty')[1])
 
 
+class ZminyNormy(Baza):
+    """Позначка «НОРМУ ЗМІНЕНО» (data/zminy_normy.csv, 25.12.2026): без неї позиція з неконституційною нормою має вигляд чинної."""
+    KOL = 'id;podiia;akt;data;norma;naslidok;postanova_vs;edrsr\n'
+
+    def zapys(self, riadky):
+        (Path(self.t) / 'data' / 'zminy_normy.csv').write_text(self.KOL + riadky, encoding='utf-8')
+
+    def test_poznachka_v_id_i_poshuku(self):
+        self.zapys('4;КСУ;Рішення № 1-р/2025;2025-12-11;ст. 233 КЗпП;строк не обмежений;№ 400/953/25 від 31.03.2026;https://e/9\n')
+        for argy in (['--id', '4'], ['доказ*']):
+            o = self.cli(*argy)[0]
+            self.assertIn('⚠ НОРМУ ЗМІНЕНО (11.12.2025): ст. 233 КЗпП — визнано неконституційною, Рішення № 1-р/2025', o)
+            self.assertIn('№ 400/953/25 від 31.03.2026 https://e/9', o)
+        self.assertNotIn('НОРМУ ЗМІНЕНО', self.cli('--id', '1')[0])
+
+    def test_zakon(self):
+        self.zapys('4;закон;Закон № 2682-IX;2022-11-06;ст. 19;;;\n')
+        o = self.cli('--id', '4')[0]
+        self.assertIn('⚠ НОРМУ ЗМІНЕНО (06.11.2022): ст. 19 — змінено законом, Закон № 2682-IX\n', o)
+
+    def test_poshkodzhenyi_riadok(self):
+        for r in ('4;КСУ;;2025-12-11;ст. 1;;;\n', '4;інше;Акт;2025-12-11;ст. 1;;;\n', '4;КСУ;Акт;11.12.2025;ст. 1;;;\n', 'x;КСУ;Акт;2025-12-11;ст. 1;;;\n', '4;КСУ;Акт\n'):
+            self.zapys(r)
+            with self.assertRaises(P.BazaPoshkodzhena, msg=r):
+                P.load_zminy()
+
+    def test_perelik_bazy(self):
+        """Справжній перелік читається, а кожен його номер є в базі."""
+        koren = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with patch.object(P, 'ROOT', koren):
+            self.assertLessEqual(set(P.load_zminy()), {r['id'] for r in P.pozytsii()})
+
+
 if __name__ == '__main__':
     unittest.main()

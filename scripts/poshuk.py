@@ -34,6 +34,8 @@ OR між словами чи фразами — будь-яке з них, NOT 
 З 22.12.2026 «OR NOT» у запиті — помилка з поясненням: раніше умова мовчки читалася інакше, ніж написано.
 З 24.12.2026 --sprava приймає «№ …» і «справа № …» (раніше — «Знайдено позицій: 0» без попередження); кілька номерів чи рядок без
 цифр — помилка; за номером із роком чотирма цифрами — підказка.
+З 25.12.2026 позиція, норму якої після неї визнав неконституційною КСУ або змінив закон, має у видачі рядок «⚠ НОРМУ
+ЗМІНЕНО» (ручний перелік data/zminy_normy.csv; без позначки — не означає, що норма не змінювалася).
 """
 import argparse, csv, gzip, json, os, re, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -265,6 +267,38 @@ def load_klas():
             for d in chytaty_jsonl(fn, zvit)}
 
 
+ZMINY_POLIA = ('id', 'podiia', 'akt', 'data', 'norma', 'naslidok', 'postanova_vs', 'edrsr')
+
+
+def load_zminy():
+    """data/zminy_normy.csv — ручний перелік позицій, норму яких пізніше змінив КСУ чи закон: {id: [рядки]}. Пошкоджений
+    файл чи рядок — зупинка, а не мовчки втрачена позначка; файла немає — попередження."""
+    rez = {}
+    try:
+        with open(os.path.join(ROOT, 'data', 'zminy_normy.csv'), encoding='utf-8', newline='') as f:
+            r = csv.DictReader(f, delimiter=';')
+            if tuple(r.fieldnames or ()) != ZMINY_POLIA:
+                raise ValueError('не ті колонки')
+            for n, d in enumerate(r, 2):
+                if None in d or None in d.values() or not (d['akt'] and d['norma']) or d['podiia'] not in ('КСУ', 'закон') \
+                        or not re.fullmatch(r'\d{4}-\d\d-\d\d', d['data']):
+                    raise ValueError(f'рядок {n}')
+                rez.setdefault(int(d['id']), []).append(d)
+    except FileNotFoundError:   # клон бази, старший за цей перелік
+        print('ПОПЕРЕДЖЕННЯ: data/zminy_normy.csv немає — позначок «НОРМУ ЗМІНЕНО» не показано (оновіть клон бази)', file=sys.stderr)
+    except (OSError, ValueError) as e:
+        raise BazaPoshkodzhena(f'data/zminy_normy.csv не читається ({str(e)[:80]})')
+    return rez
+
+
+def zmina_riadok(z):
+    """«⚠ НОРМУ ЗМІНЕНО …» — для --id і видачі пошуку."""
+    d = '.'.join(reversed(z['data'].split('-')))
+    diia = 'визнано неконституційною' if z['podiia'] == 'КСУ' else 'змінено законом'
+    return (f"  ⚠ НОРМУ ЗМІНЕНО ({d}): {z['norma']} — {diia}, {z['akt']}" + (f"; наслідок: {z['naslidok']}" if z['naslidok'] else '')
+            + (f"; Верховний Суд після зміни — {z['postanova_vs']} {z['edrsr']}".rstrip() if z['postanova_vs'] else ''))
+
+
 def stan_vidstupu(x):
     """Два стани (№ 13): факт відступу (nadiinist) і ідентифікація акта (akt, з кандидатами). Записи, зібрані до
     20.12.2026, поля akt не мають — їхню ідентифікацію акта не перевірено."""
@@ -279,7 +313,7 @@ def stan_vidstupu(x):
 
 
 def show_id(a):
-    klas = load_klas()
+    klas, zminy = load_klas(), load_zminy()
     bulo = set()
     for r in pozytsii():
         if r['id'] in a.id:
@@ -292,6 +326,8 @@ def show_id(a):
                       + (f" · примітка: {k['prymitka']}" if k.get('prymitka') else ''))
             if r.get('poznachka_za_tekstom'):
                 print('  УВАГА: позначку «Змінено» встановлено за текстом позиції — на lpd.court.gov.ua її немає')
+            for z in zminy.get(r['id'], []):
+                print(zmina_riadok(z))
             print(f"  НАЗВА: {r['nazva']}")
             if k.get('rezyume'):
                 print(f"  РЕЗЮМЕ: {k['rezyume']}")
@@ -348,7 +384,7 @@ def perevirka(a):
 
 def search_positions(a, pats):
     n = 0
-    klas = load_klas()
+    klas, zminy = load_klas(), load_zminy()
     for r in pozytsii():
         if a.bez_kolehii and r['riven'] == 5:
             continue
@@ -380,6 +416,8 @@ def search_positions(a, pats):
             if k:
                 mk += f" · {k['typ']}{'/' + k['pidtyp'] if k.get('pidtyp') else ''} {','.join(k['haluz'])}" + (f" (авто, {k['nadiinist']})" if k.get('dzherelo', '').startswith('авто') and r['riven'] == 5 else '')
             print(f"#{r['id']} рівень позиції: {r.get('riven_nazva')} · тег суду lpd: {r.get('sud') or '—'}{mk}\n  {r.get('nazva')}\n  {snippet(r.get('tekst') or '', pats)}\n  {r.get('link')}")
+            for z in zminy.get(r['id'], []):
+                print(zmina_riadok(z))
             if zbihy:
                 for d, nep in zbihy:
                     print(f"  збіг за --sprava: {rishennia_riadok(d, nep)}")
