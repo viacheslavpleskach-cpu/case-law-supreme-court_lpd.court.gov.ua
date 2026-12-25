@@ -36,6 +36,8 @@ OR між словами чи фразами — будь-яке з них, NOT 
 цифр — помилка; за номером із роком чотирма цифрами — підказка.
 З 25.12.2026 позиція, норму якої після неї визнав неконституційною КСУ або змінив закон, має у видачі рядок «⚠ НОРМУ
 ЗМІНЕНО» (ручний перелік data/zminy_normy.csv; без позначки — не означає, що норма не змінювалася).
+З 25.12.2026 позиція, назва чи текст якої ширші за справи, з яких її виведено, має рядок «ℹ ПРО ЗМІСТ» (ручний перелік
+data/prymitky_zmistu.csv; окремий файл, щоб старіші версії скрипта його не читали й не зупинялися).
 """
 import argparse, csv, gzip, json, os, re, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -299,6 +301,34 @@ def zmina_riadok(z):
             + (f"; Верховний Суд після зміни — {z['postanova_vs']} {z['edrsr']}".rstrip() if z['postanova_vs'] else ''))
 
 
+PRYMITKY_POLIA = ('id', 'prymitka', 'pidstava', 'perevireno')
+
+
+def load_prymitky():
+    """data/prymitky_zmistu.csv — ручні примітки про зміст позицій: {id: [рядки]}. Пошкоджений файл чи рядок — зупинка;
+    файла немає (старіший клон) — без приміток."""
+    rez = {}
+    try:
+        with open(os.path.join(ROOT, 'data', 'prymitky_zmistu.csv'), encoding='utf-8', newline='') as f:
+            r = csv.DictReader(f, delimiter=';')
+            if tuple(r.fieldnames or ()) != PRYMITKY_POLIA:
+                raise ValueError('не ті колонки')
+            for n, d in enumerate(r, 2):
+                if None in d or not all(d.values()) or not re.fullmatch(r'\d{4}-\d\d-\d\d', d['perevireno']):
+                    raise ValueError(f'рядок {n}')
+                rez.setdefault(int(d['id']), []).append(d)
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError) as e:
+        raise BazaPoshkodzhena(f'data/prymitky_zmistu.csv не читається ({str(e)[:80]})')
+    return rez
+
+
+def prymitka_riadok(z):
+    """«ℹ ПРО ЗМІСТ …» — для --id і видачі пошуку."""
+    return f"  ℹ ПРО ЗМІСТ: {z['prymitka']} (підстава: {z['pidstava']}; перевірено {'.'.join(reversed(z['perevireno'].split('-')))})"
+
+
 def stan_vidstupu(x):
     """Два стани (№ 13): факт відступу (nadiinist) і ідентифікація акта (akt, з кандидатами). Записи, зібрані до
     20.12.2026, поля akt не мають — їхню ідентифікацію акта не перевірено."""
@@ -314,6 +344,7 @@ def stan_vidstupu(x):
 
 def show_id(a):
     klas, zminy = load_klas(), load_zminy()
+    prymitky = load_prymitky()
     bulo = set()
     for r in pozytsii():
         if r['id'] in a.id:
@@ -328,6 +359,8 @@ def show_id(a):
                 print('  УВАГА: позначку «Змінено» встановлено за текстом позиції — на lpd.court.gov.ua її немає')
             for z in zminy.get(r['id'], []):
                 print(zmina_riadok(z))
+            for z in prymitky.get(r['id'], []):
+                print(prymitka_riadok(z))
             print(f"  НАЗВА: {r['nazva']}")
             if k.get('rezyume'):
                 print(f"  РЕЗЮМЕ: {k['rezyume']}")
@@ -385,6 +418,7 @@ def perevirka(a):
 def search_positions(a, pats):
     n = 0
     klas, zminy = load_klas(), load_zminy()
+    prymitky = load_prymitky()
     for r in pozytsii():
         if a.bez_kolehii and r['riven'] == 5:
             continue
@@ -418,6 +452,8 @@ def search_positions(a, pats):
             print(f"#{r['id']} рівень позиції: {r.get('riven_nazva')} · тег суду lpd: {r.get('sud') or '—'}{mk}\n  {r.get('nazva')}\n  {snippet(r.get('tekst') or '', pats)}\n  {r.get('link')}")
             for z in zminy.get(r['id'], []):
                 print(zmina_riadok(z))
+            for z in prymitky.get(r['id'], []):
+                print(prymitka_riadok(z))
             if zbihy:
                 for d, nep in zbihy:
                     print(f"  збіг за --sprava: {rishennia_riadok(d, nep)}")

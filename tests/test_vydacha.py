@@ -276,5 +276,31 @@ class ZminyNormy(Baza):
             self.assertLessEqual(set(P.load_zminy()), {r['id'] for r in P.pozytsii()})
 
 
+class PrymitkyZmistu(Baza):
+    """Примітка «ℹ ПРО ЗМІСТ» (data/prymitky_zmistu.csv, 25.12.2026; реєстр пропозицій, № 396)."""
+    KOL = 'id;prymitka;pidstava;perevireno\n'
+
+    def zapys(self, riadky):
+        (Path(self.t) / 'data' / 'prymitky_zmistu.csv').write_text(self.KOL + riadky, encoding='utf-8')
+
+    def test_u_vydachi_i_bez_faila(self):
+        self.assertNotIn('ПРО ЗМІСТ', self.cli('--id', '4')[0])
+        self.zapys('4;умови стосуються лише застави;№ 1/2/21;2026-12-25\n')
+        for argy in (['--id', '4'], ['доказ*']):
+            self.assertIn('  ℹ ПРО ЗМІСТ: умови стосуються лише застави (підстава: № 1/2/21; перевірено 25.12.2026)\n', self.cli(*argy)[0])
+        self.assertNotIn('ПРО ЗМІСТ', self.cli('--id', '1')[0])
+
+    def test_poshkodzhenyi_riadok(self):
+        for r in ('4;;підстава;2026-12-25\n', '4;зміст;;2026-12-25\n', '4;зміст;підстава;25.12.2026\n', 'x;зміст;підстава;2026-12-25\n', '4;зміст\n'):
+            self.zapys(r)
+            with self.assertRaises(P.BazaPoshkodzhena, msg=r):
+                P.load_prymitky()
+
+    def test_perelik_bazy(self):
+        koren = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with patch.object(P, 'ROOT', koren):
+            self.assertLessEqual(set(P.load_prymitky()), {r['id'] for r in P.pozytsii()})
+
+
 if __name__ == '__main__':
     unittest.main()
