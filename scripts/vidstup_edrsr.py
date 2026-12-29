@@ -9,7 +9,9 @@
 
 Відбір: суди ВС (9951, 9911, 9921, 9931, 9941), форма «Постанова», дата ухвалення = дата з тексту позиції,
 номер справи — точний збіг або повний номер, що починається з наведеного в тексті («922/2416» → «922/2416/17»,
-«911/248/21» → «911/248/21 (911/1940/23)»). Якщо того самого дня є кілька постанов, відкидаються тексти
+«911/248/21» → «911/248/21 (911/1940/23)»), зокрема із суфіксом після дефіса («921/310/16» → «921/310/16-г/3»,
+«757/34959/18» → «757/34959/18-ц»): vidstup_zviazky.py суфікс із номера відкидає. Точний збіг має перевагу.
+Якщо неповному номеру того дня відповідають різні справи (напр. «-ц» і «-к») — «неоднозначно». Якщо того самого дня є кілька постанов, відкидаються тексти
 «вступна та резолютивна частини» і вдвічі коротші за найдовший; якщо й тоді лишається кілька повних постанов —
 посилання не обирається (лише суд і склад; примітка «неоднозначно», doc_id можна вписати в кеш вручну).
 Склад (ВП / ОП / палата / колегія) — за шапкою тексту.
@@ -29,7 +31,14 @@ POVTOR_DNIV = 28
 
 
 def norm(c):
-    return re.sub(r'\s+', '', c or '')
+    return re.sub(r'[‐‑‒–—−]', '-', re.sub(r'\s+', '', c or ''))
+
+
+def zbih(c, cn):
+    """Збіг номера з тексту позиції (c) з номером ЄДРСР (cn): 0 — точний, 1 — c неповний (далі «/», «(» чи суфікс «-…»), None — ні."""
+    if cn == c:
+        return 0
+    return 1 if c and cn.startswith((c + '/', c + '(', c + '-')) else None
 
 
 def znaity_edrsr(shliakh):
@@ -90,13 +99,11 @@ def edrsr_zapyt(edrsr, potribni, sklad_fn, log):
         for c, d in potribni:
             hit = []
             for r in docs:
-                cn = norm(r.get('cause_num'))
                 if r.get('adjudication_date') != d or r.get('court_code') not in VS or r.get('judgment_form') != 'Постанова':
                     continue
-                if cn == c:
-                    hit.append((0, r))
-                elif cn.startswith(c + '/') or cn.startswith(c + '('):
-                    hit.append((1, r))
+                z = zbih(c, norm(r.get('cause_num')))
+                if z is not None:
+                    hit.append((z, r))
             if hit:
                 best = min(t for t, _ in hit)
                 kand[(c, d)] = [r for t, r in hit if t == best]
@@ -123,6 +130,13 @@ def edrsr_zapyt(edrsr, potribni, sklad_fn, log):
                    'sklad': '', 'inshi_doc_id': '', 'prymitka': ''}
             if not v:
                 rec['prymitka'] = 'не знайдено в ЄДРСР (постанова ВС цієї дати з таким номером справи)'
+                out[(c, d)] = rec
+                continue
+            if len({norm(r['cause_num']) for r in v}) > 1:     # неповному номеру відповідають різні справи — не обирати
+                sudy = {r['court_code'] for r in v}
+                rec.update(sud=VS[sudy.pop()] if len(sudy) == 1 else '', inshi_doc_id=','.join(r['doc_id'] for r in v),
+                           prymitka='неоднозначно: цьому номеру того дня відповідають різні справи ('
+                                    + ', '.join(sorted({r['cause_num'] for r in v})) + ') — обрати вручну, вписавши doc_id')
                 out[(c, d)] = rec
                 continue
             dovzh = lambda r: len(teksty.get(r['doc_id'], ''))
@@ -170,15 +184,16 @@ def dopovnyty(rows, kesh_path, edrsr=None, sklad_fn=None, log=print):
         if not r:
             continue
         if not r.get('doc_id'):     # неоднозначно: лише суд і склад
-            if r.get('sud'):
-                x['sud'] = x.get('sud') or r['sud']
+            if (r.get('prymitka') or '').startswith('неоднозначно'):
+                x['sud'] = x.get('sud') or r.get('sud') or None
                 x['sklad'] = x.get('sklad') or r.get('sklad') or None
                 x['rekvizyty'] = 'ЄДРСР: ' + r.get('prymitka', '')
                 if x.get('akt') in (None, 'не знайдено в базі'):
                     x['akt'] = 'ймовірно'   # кілька постанов того самого дня — акт не ідентифіковано (№ 13)
             continue
         if r.get('sprava_edrsr'):
-            x['sprava_u_teksti'] = x['sprava']
+            if not norm(r['sprava_edrsr']).startswith(norm(x['sprava']) + '-'):   # суфікс відкинув vidstup_zviazky.py, а не текст
+                x['sprava_u_teksti'] = x['sprava']
             x['sprava'] = r['sprava_edrsr']
         x['doc_id'] = int(r['doc_id'])
         x['edrsr'] = f"https://reyestr.court.gov.ua/Review/{r['doc_id']}"

@@ -13,9 +13,13 @@
   python3 scripts/dzerkalo_supreme.py --all        # усі сторінки анонсів
   python3 scripts/dzerkalo_supreme.py --check      # + перевірити доступність кожного PDF (HEAD)
 
+Дайджести — з dajdzhesty/katalog.json, а ті, яких у ньому ще немає, — зі свіжого переліку lpd (cache/raw_latest.json.gz,
+його пише lpd_sync.py). У щотижневому порядку digest_sync.py доповнює каталог лише після цього скрипта, тож без переліку lpd
+новий дайджест потрапляв у dzerkalo.csv з датою оприлюднення аж наступного тижня.
+
 Результат: dajdzhesty/dzerkalo.csv, dajdzhesty/dodatkovi_fajly_supreme.csv, cache/anons.json.
 """
-import argparse, csv, html, json, os, re, sys, time, urllib.parse, urllib.request
+import argparse, csv, gzip, html, json, os, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
@@ -25,6 +29,9 @@ ANALIZ = BASE + '/supreme/pokazniki-diyalnosti/analiz/'
 ANONS = BASE + '/supreme/pres-centr/info_anons_daidgest_oglyad/'
 UA = {'User-Agent': 'Mozilla/5.0 (case-law-supreme-court mirror check)'}
 ACACHE = os.path.join(ROOT, 'cache', 'anons.json')
+KATALOG = os.path.join(ROOT, 'dajdzhesty', 'katalog.json')
+RAW = os.path.join(ROOT, 'cache', 'raw_latest.json.gz')
+LPD_PDF = 'https://lpd-api-prod.court.gov.ua/api/v1/digest/file/'
 
 
 def get(url, method='GET', timeout=60):
@@ -132,6 +139,23 @@ def iso(d):
     return f'{m.group(3)}-{MONTHS.get(m.group(2), 0):02d}-{int(m.group(1)):02d}' if m else ''
 
 
+def dajdzhesty():
+    """Каталог дайджестів, перед ним — нові з переліку lpd, яких digest_sync.py ще не вніс. → (перелік, кількість нових)"""
+    with open(KATALOG, encoding='utf-8') as f:
+        kat = json.load(f)
+    novi = []
+    if os.path.exists(RAW):
+        ids = {it['id'] for it in kat}
+        with gzip.open(RAW, 'rt', encoding='utf-8') as f:
+            perelik = json.load(f).get('digests') or []
+        for d in perelik:
+            if d['digestId'] not in ids:
+                sud, typ = (d['typeLabel'].split(' • ') + [''])[:2]
+                novi.append({'id': d['digestId'], 'sud': sud, 'typ': 'Тематичний' if typ.startswith('Темат') else 'Періодичний',
+                             'nazva': d['title'].strip(), 'pdf': LPD_PDF + d['digestId'], 'dzherelo': d.get('externalUrl')})
+    return novi + kat, len(novi)
+
+
 def head(u):
     try:
         with get(u, 'HEAD') as r:
@@ -147,7 +171,7 @@ def main():
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    cat = json.load(open(os.path.join(ROOT, 'dajdzhesty', 'katalog.json'), encoding='utf-8'))
+    cat, n_poza = dajdzhesty()
     tree = analiz_tree()
     an, n_new = anons(a.all)
     t_by_file = {fname(x['url']): x for x in tree}
@@ -188,7 +212,7 @@ def main():
         w = csv.DictWriter(f, ['dzherelo', 'nazva', 'rozdil', 'data_publikatsii', 'pdf'])
         w.writeheader()
         w.writerows(extra)
-    st = {'u_katalozi_lpd': len(cat), 'na_storintsi_analiz': len(tree), 'zbig_z_lpd': sum(1 for r in rows if r['na_storintsi_analiz'] == 'так'),
+    st = {'u_katalozi_lpd': len(cat), 'z_nykh_shche_ne_v_katalozi': n_poza, 'na_storintsi_analiz': len(tree), 'zbig_z_lpd': sum(1 for r in rows if r['na_storintsi_analiz'] == 'так'),
           'lyshe_v_lpd': [r['nazva'] for r in rows if r['na_storintsi_analiz'] == 'ні'][:30], 'anonsiv': len(an), 'novykh_anonsiv': n_new,
           'datovano': sum(1 for r in rows if r['data_publikatsii']), 'dodatkovykh_fajliv': len(extra)}
     if a.check:
