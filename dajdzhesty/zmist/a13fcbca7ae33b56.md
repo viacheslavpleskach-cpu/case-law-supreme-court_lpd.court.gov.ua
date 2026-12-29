@@ -1,6 +1,6 @@
 # Огляд рішень Європейського суду з прав людини (серпень - грудень 2022 року)
 
-- Суд / тип: ЄСПЛ, періодичний (145 с.)
+- Суд / тип: ЄСПЛ, періодичний (145 с.); оприлюднено 2023-01-31
 - PDF: https://lpd-api-prod.court.gov.ua/api/v1/digest/file/a13fcbca7ae33b56 · джерело: https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_ESPL_08_12_2022.pdf
 - Теми на сайті: —
 - Текст: `dajdzhesty/tekst/a13fcbca7ae33b56.txt.gz` (сторінки розділені символом \f)
