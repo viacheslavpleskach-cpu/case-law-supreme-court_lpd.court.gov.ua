@@ -584,6 +584,19 @@ def diff(rows):
     return rec
 
 
+def bez_zviazkiv(rows):
+    """Прибирає все, що додає пошук зв'язків відступу: інакше повторний пошук бачить інший перелік рішень, ніж після lpd
+    (№ 12493: рішення, додане з rishennia_ruchni.csv, змінювало джерело зв'язку)."""
+    for r in rows:
+        r.pop('vidstupleno_u', None)
+        r.pop('vidstupleno_vid', None)
+        r['rishennia'] = [d for d in r['rishennia'] if not d.get('dodano')]
+        for d in r['rishennia']:
+            d.pop('vidstup', None)
+            d.pop('vidstup_vid', None)
+    return rows
+
+
 def zviazky(a):
     """Перерахунок зв'язків відступу без звернень до lpd (з 20.12.2026; аудит практики, етап 2, пропозиція
     «Можливості покращення»): позиції — з data/pozytsii.jsonl, повні тексти — кеш cache/povni_teksty, реквізити з ЄДРСР —
@@ -593,9 +606,7 @@ def zviazky(a):
     rows = [json.loads(l) for l in open(os.path.join(DATA, 'pozytsii.jsonl'), encoding='utf-8')]
     for r in rows:
         r['sud'] = sud_pozytsii(r['riven'], r['rishennia'], [p.split(' / ')[0] for p in r['rubryky']], r['sud'])
-        r.pop('vidstupleno_u', None); r.pop('vidstupleno_vid', None)
-        for d in r['rishennia']:
-            d.pop('vidstup', None); d.pop('vidstup_vid', None)
+    bez_zviazkiv(rows)
     n, m = vidstup_zviazky.link_departures(rows, cache_dir=os.path.join(CACHE, 'povni_teksty'), online=False,
                                            ruchni_path=os.path.join(DATA, 'vidstupy_ruchni.csv'),
                                            ranks=RANKS, rishennia_ruchni_path=os.path.join(DATA, 'rishennia_ruchni.csv'))

@@ -17,9 +17,14 @@
 його пише lpd_sync.py). У щотижневому порядку digest_sync.py доповнює каталог лише після цього скрипта, тож без переліку lpd
 новий дайджест потрапляв у dzerkalo.csv з датою оприлюднення аж наступного тижня.
 
+Анонси 2021–2023 років часто мають замість PDF коротке посилання (cutt.ly, is.gd). Їх зіставляє з дайджестами za_nazvoiu():
+суд і період («Огляд … ККС ВС за жовтень 2023 року») або однакова назва. Дата ставиться, лише якщо анонс і дайджест із таким
+ключем по одному, анонс пізніший за кінець періоду і дата узгоджується з місцем у каталозі (він іде від нових до старих):
+інакше нова редакція огляду дістала б дату давнього анонсу з тією самою назвою. У dzerkalo.csv такі рядки мають zbih = «назва».
+
 Результат: dajdzhesty/dzerkalo.csv, dajdzhesty/dodatkovi_fajly_supreme.csv, cache/anons.json.
 """
-import argparse, csv, gzip, html, json, os, re, sys, time, urllib.parse, urllib.request
+import argparse, calendar, collections, csv, datetime as dt, gzip, html, json, os, re, statistics, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
@@ -139,6 +144,73 @@ def iso(d):
     return f'{m.group(3)}-{MONTHS.get(m.group(2), 0):02d}-{int(m.group(1)):02d}' if m else ''
 
 
+SKOROCHENNIA = [(r"велик\w+ палат\w+(?: верховного суду| вс)?|\bвп вс\b", " вп "),
+                (r"касаційного адміністративного суду у складі верховного суду|\bкас вс\b", " кас "),
+                (r"касаційного господарського суду у складі верховного суду|\bкгс вс\b", " кгс "),
+                (r"касаційного кримінального суду у складі верховного суду|\bккс вс\b", " ккс "),
+                (r"касаційного цивільного суду у складі верховного суду|\bкцс вс\b", " кцс "),
+                (r"європейського суду з прав людини|\bєспл\b", " єспл "), (r"суду європейського союзу", " сує "),
+                (r"об.єднаної палати|\bоп\b", " оп "), (r"верховного суду|\bвс\b", " вс ")]
+ZAHALNI = set('огляд огляди дайджест зведений актуальної актуальна судової судова практики практика правових позицій рішень рішеннями '
+              'ухваленими за у в з із по та і року рік роки'.split())
+MIS = {'січ': 1, 'лют': 2, 'берез': 3, 'квіт': 4, 'трав': 5, 'черв': 6, 'лип': 7, 'серп': 8, 'верес': 9, 'жовт': 10, 'листоп': 11, 'груд': 12}
+MIS_RE = '(' + '|'.join(MIS) + r')[а-яіїє]*'
+SUDY = {'вп', 'кас', 'кгс', 'ккс', 'кцс', 'єспл', 'сує'}
+
+
+def kliuch_nazvy(nazva):
+    """Ключ для зіставлення анонсу з дайджестом: ('період', суд, перший місяць, останній) або ('назва', слова); місяць — РРРРММ."""
+    t = re.sub(r"[’ʼ`']", '’', re.sub(r'\s+', ' ', nazva.lower())).replace('–', '-').replace('—', '-')
+    for a, b in SKOROCHENNIA:
+        t = re.sub(a, b, t)
+    p, z = None, t
+    for vyraz, f in (
+            (r'(\d\d)\.(\d\d)\.(\d{4})\s*(?:-|по)\s*(\d\d)\.(\d\d)\.(\d{4})', lambda g: (int(g[2] + g[1]), int(g[5] + g[4]))),
+            (r'(?:і|i|перше) півріччя (\d{4})', lambda g: (int(g[0] + '01'), int(g[0] + '06'))),
+            (MIS_RE + r'\s*(?:-|та|і)\s*' + MIS_RE + r'\s+(\d{4})', lambda g: (int(g[2]) * 100 + MIS[g[0]], int(g[2]) * 100 + MIS[g[1]])),
+            (MIS_RE + r'\s+(\d{4})', lambda g: (int(g[1]) * 100 + MIS[g[0]],) * 2),
+            (r'(?<!\d)(20\d\d) р[іо]к', lambda g: (int(g[0] + '01'), int(g[0] + '12')))):
+        m = re.search(vyraz, t)
+        if m:
+            p, z = f(m.groups()), t[:m.start()] + ' ' + t[m.end():]
+            break
+    slova = [w for w in re.findall(r'[\w’]+', z) if w not in ZAHALNI]
+    if p and len(set(slova)) == 1 and slova[0] in SUDY:
+        return ('період', slova[0]) + p
+    return ('назва', ' '.join(sorted(w for w in re.findall(r'[\w’]+', t.replace('(актуальна практика)', '')) if w not in ZAHALNI)))
+
+
+def v_mezhakh(i, data, daty, dni=31, susidiv=5):
+    """Чи узгоджується дата з місцем i у каталозі: не пізніша за датованих сусідів вище і не раніша за сусідів нижче (медіани, ±dni)."""
+    d = dt.date.fromisoformat(data).toordinal()
+    vyshche = [x for x in daty[:i] if x][-susidiv:]
+    nyzhche = [x for x in daty[i + 1:] if x][:susidiv]
+    return not (vyshche and d > statistics.median(vyshche) + dni) and not (nyzhche and d < statistics.median(nyzhche) - dni)
+
+
+def za_nazvoiu(cat, an, datovani):
+    """Анонси без PDF ↔ дайджести без дати: {індекс у cat: анонс}. datovani — {індекс: дата} за збігом PDF."""
+    kd, ka = collections.defaultdict(list), collections.defaultdict(list)
+    for i, it in enumerate(cat):
+        kd[kliuch_nazvy(it['nazva'])].append(i)
+    for x in an:
+        if not x.get('pdf') and iso(x['data']):
+            ka[kliuch_nazvy(x['nazva'])].append(x)
+    daty = [dt.date.fromisoformat(datovani[i]).toordinal() if datovani.get(i) else None for i in range(len(cat))]
+    out = {}
+    for k, xs in ka.items():
+        if len(xs) != 1 or len(kd.get(k, [])) != 1 or kd[k][0] in datovani:
+            continue
+        i, d = kd[k][0], iso(xs[0]['data'])
+        if k[0] == 'період':
+            y, m = divmod(k[3], 100)
+            if d <= f'{y}-{m:02d}-{calendar.monthrange(y, m)[1]:02d}':
+                continue
+        if v_mezhakh(i, d, daty):
+            out[i] = xs[0]
+    return out
+
+
 def dajdzhesty():
     """Каталог дайджестів, перед ним — нові з переліку lpd, яких digest_sync.py ще не вніс. → (перелік, кількість нових)"""
     with open(KATALOG, encoding='utf-8') as f:
@@ -180,16 +252,19 @@ def main():
         for u in x.get('pdf', []):
             an_by_file.setdefault(fname(u), x)
     rows, used = [], set()
-    for it in cat:
+    z_pdf = {i: an_by_file.get(fname(it['dzherelo'])) for i, it in enumerate(cat) if it.get('dzherelo')}
+    z_nazvy = za_nazvoiu(cat, an, {i: iso(x['data']) for i, x in z_pdf.items() if x and iso(x['data'])})
+    for i, it in enumerate(cat):
         f = fname(it['dzherelo']) if it.get('dzherelo') else None
         t = t_by_file.get(f) if f else None
-        z = an_by_file.get(f) if f else None
+        z = z_pdf.get(i) or z_nazvy.get(i)
         if f:
             used.add(f)
         rows.append({'id': it['id'], 'sud': it['sud'], 'typ': it['typ'], 'nazva': it['nazva'], 'lpd_pdf': it['pdf'],
                      'dzerkalo_pdf': t['url'] if t else (it.get('dzherelo') or ''), 'na_storintsi_analiz': 'так' if t else 'ні',
                      'rozdil_analiz': ' / '.join(t['shliakh']) if t else '', 'data_publikatsii': iso(z['data']) if z else '',
-                     'anons': z['url'] if z else '', 'dostupnist': '', 'rozmir': ''})
+                     'anons': z['url'] if z else '', 'dostupnist': '', 'rozmir': '',
+                     'zbih': 'назва' if i in z_nazvy else ('pdf' if z else '')})
     if a.check:
         with ThreadPoolExecutor(4) as ex:
             res = list(ex.map(lambda r: head(r['dzerkalo_pdf']) if r['dzerkalo_pdf'] else ('немає', None), rows))
@@ -214,7 +289,7 @@ def main():
         w.writerows(extra)
     st = {'u_katalozi_lpd': len(cat), 'z_nykh_shche_ne_v_katalozi': n_poza, 'na_storintsi_analiz': len(tree), 'zbig_z_lpd': sum(1 for r in rows if r['na_storintsi_analiz'] == 'так'),
           'lyshe_v_lpd': [r['nazva'] for r in rows if r['na_storintsi_analiz'] == 'ні'][:30], 'anonsiv': len(an), 'novykh_anonsiv': n_new,
-          'datovano': sum(1 for r in rows if r['data_publikatsii']), 'dodatkovykh_fajliv': len(extra)}
+          'datovano': sum(1 for r in rows if r['data_publikatsii']), 'z_nykh_za_nazvoiu': len(z_nazvy), 'dodatkovykh_fajliv': len(extra)}
     if a.check:
         st['dostupni_200'] = sum(1 for r in rows if r['dostupnist'] == 200)
     print(json.dumps(st, ensure_ascii=False, indent=1))

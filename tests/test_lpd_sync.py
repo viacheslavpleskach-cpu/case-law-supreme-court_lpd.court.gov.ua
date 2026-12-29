@@ -3,7 +3,7 @@
 Автор: В'ячеслав Плескач
 Запуск: python3 -m unittest discover -s tests (з кореня репозиторію)
 """
-import os, sys, unittest
+import json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
 import lpd_sync as L  # noqa: E402
 
@@ -91,6 +91,34 @@ class SudPozytsii(unittest.TestCase):
     def test_bez_rishen(self):
         self.assertEqual(L.sud_pozytsii(5, [], [self.KAS]), 'КАС')
         self.assertIsNone(L.sud_pozytsii(5, [], []))
+
+
+class PovtornyiPoshukZviazkiv(unittest.TestCase):
+    """lpd_sync.py --zviazky має давати той самий результат, що й повне оновлення (позиція № 12493)."""
+
+    def test_povtornyi_zapusk(self):
+        def r(i, poznachka, tekst, *rish):
+            return {'id': i, 'riven': 3, 'riven_nazva': 'ОП', 'poznachka': poznachka, 'tekst': tekst, 'data_rishennia': rish[-1][1],
+                    'rishennia': [{'id': i * 10 + n, 'sprava': s, 'data': d, 'sud': 'КЦС', 'sklad': k, 'doc_id': i * 10 + n, 'edrsr': None}
+                                  for n, (s, d, k) in enumerate(rish)]}
+        nova, stara = ('201/14368/15-ц', '2025-06-02', 'ОП'), ('201/14367/15-ц', '2019-09-25', 'колегія')
+        tekst = 'ОП КЦС ВС у постанові від 02.06.2025 у справі № 201/14368/15-ц відступила від цього висновку.'
+        rows = [r(1, 'Змінено (від позиції відступлено)', tekst, nova),
+                r(2, 'З відступом', 'ОП у справі № 201/14368/15-ц відступає від висновку у справі № 201/14367/15-ц від 25.09.2019.', nova),
+                r(3, '', 'Спадкування вкладу.', stara)]
+        with tempfile.TemporaryDirectory() as t:
+            ruchni = os.path.join(t, 'r.csv')
+            with open(ruchni, 'w', encoding='utf-8') as f:
+                f.write('id;sprava;data;prymitka\n1;201/14367/15-ц;2019-09-25;тест\n')
+            poshuk = lambda x: L.vidstup_zviazky.link_departures(x, online=False, ranks=L.RANKS, rishennia_ruchni_path=ruchni, log=lambda *a: None)
+            poshuk(rows)
+            pershyi = json.dumps(rows, ensure_ascii=False, sort_keys=True)
+            self.assertIn('dodano', pershyi)
+            self.assertEqual(rows[0]['vidstupleno_u'][0]['dzherelo'], 'текст позиції')
+            rows = L.bez_zviazkiv(json.loads(pershyi))
+            self.assertNotIn('dodano', json.dumps(rows))
+            poshuk(rows)
+            self.assertEqual(json.dumps(rows, ensure_ascii=False, sort_keys=True), pershyi)
 
 
 if __name__ == '__main__':
