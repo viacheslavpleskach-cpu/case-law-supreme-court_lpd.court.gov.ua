@@ -12,12 +12,15 @@
   python3 scripts/dzerkalo_supreme.py              # нові анонси + звірка
   python3 scripts/dzerkalo_supreme.py --all        # усі сторінки анонсів
   python3 scripts/dzerkalo_supreme.py --check      # + перевірити доступність кожного PDF (HEAD)
+  python3 scripts/dzerkalo_supreme.py --korotki    # + розкрити короткі посилання (KOROTKI) в анонсах без PDF; лише вручну
 
 Дайджести — з dajdzhesty/katalog.json, а ті, яких у ньому ще немає, — зі свіжого переліку lpd (cache/raw_latest.json.gz,
 його пише lpd_sync.py). У щотижневому порядку digest_sync.py доповнює каталог лише після цього скрипта, тож без переліку lpd
 новий дайджест потрапляв у dzerkalo.csv з датою оприлюднення аж наступного тижня.
 
-Анонси 2021–2023 років часто мають замість PDF коротке посилання (cutt.ly, is.gd). Їх зіставляє з дайджестами za_nazvoiu():
+Анонси 2021–2023 років часто мають замість PDF коротке посилання (bit.ly, is.gd, cutt.ly, rb.gy). З --korotki скрипт читає,
+куди веде посилання сервісів KOROTKI (один запит на секунду, без переходу), і записує PDF сайту суду в cache/anons.json
+(поле korotke — саме посилання). Решту анонсів зіставляє з дайджестами za_nazvoiu():
 суд і період («Огляд … ККС ВС за жовтень 2023 року») або однакова назва. Дата ставиться, лише якщо анонс і дайджест із таким
 ключем по одному, анонс пізніший за кінець періоду і дата узгоджується з місцем у каталозі (він іде від нових до старих):
 інакше нова редакція огляду дістала б дату давнього анонсу з тією самою назвою. У dzerkalo.csv такі рядки мають zbih = «назва».
@@ -36,6 +39,8 @@ UA = {'User-Agent': 'Mozilla/5.0 (case-law-supreme-court mirror check)'}
 ACACHE = os.path.join(ROOT, 'cache', 'anons.json')
 KATALOG = os.path.join(ROOT, 'dajdzhesty', 'katalog.json')
 RAW = os.path.join(ROOT, 'cache', 'raw_latest.json.gz')
+SLUZHBY = ('bit.ly', 'cutt.ly', 'is.gd', 'rb.gy')
+KOROTKI = ('cutt.ly', 'is.gd')        # лише сервіси, запити до яких дозволив власник (29.12.2026)
 LPD_PDF = 'https://lpd-api-prod.court.gov.ua/api/v1/digest/file/'
 
 
@@ -134,6 +139,46 @@ def anons(all_pages=False):
     os.makedirs(os.path.dirname(ACACHE), exist_ok=True)
     json.dump(allx, open(ACACHE, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     return allx, len(new)
+
+
+class BezPerekhodu(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a):
+        return None
+
+
+def kudy_vede(u):
+    """Адреса, на яку переспрямовує коротке посилання (саму сторінку не відкриває), або None."""
+    try:
+        urllib.request.build_opener(BezPerekhodu).open(urllib.request.Request(u, headers=UA), timeout=30).close()
+    except urllib.error.HTTPError as e:
+        return e.headers.get('Location') if e.code in (301, 302, 303, 307, 308) else None
+    except Exception as e:
+        print('  помилка', u, e, file=sys.stderr)
+    return None
+
+
+def korotki(an, storinka=page, kudy=kudy_vede, pauza=1.0):
+    """Доповнює анонси без PDF файлами, на які ведуть короткі посилання. → (розкрито посилань, анонсів із PDF)
+    Перше коротке посилання — сам огляд, далі можуть бути інші огляди, на які анонс лише посилається. Тому анонс, у якому перше
+    посилання — сервісу поза KOROTKI, пропускається."""
+    n = m = 0
+    for a in an:
+        if a.get('pdf'):
+            continue
+        posyl = [u for u in dict.fromkeys(re.findall(r'href="(https?://[^"]+)"', storinka(a['url'])))
+                 if urllib.parse.urlsplit(u).hostname in SLUZHBY]
+        if not posyl or urllib.parse.urlsplit(posyl[0]).hostname not in KOROTKI:
+            continue
+        for u in [u for u in posyl if urllib.parse.urlsplit(u).hostname in KOROTKI]:
+            c = kudy(u)
+            n += bool(c)
+            time.sleep(pauza)
+            h = urllib.parse.urlsplit(c or '').hostname or ''
+            if (h == 'court.gov.ua' or h.endswith('.court.gov.ua')) and re.search(r'\.(pdf|docx?)$', urllib.parse.urlsplit(c).path, re.I):
+                a.setdefault('pdf', []).append(c.split('?')[0])
+                a.setdefault('korotke', []).append(u)
+        m += bool(a.get('pdf'))
+    return n, m
 
 
 MONTHS = {'січня': 1, 'лютого': 2, 'березня': 3, 'квітня': 4, 'травня': 5, 'червня': 6, 'липня': 7, 'серпня': 8, 'вересня': 9, 'жовтня': 10, 'листопада': 11, 'грудня': 12}
@@ -242,21 +287,27 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--korotki', action='store_true', help='розкрити короткі посилання в анонсах без PDF')
     a = ap.parse_args()
     cat, n_poza = dajdzhesty()
     tree = analiz_tree()
     an, n_new = anons(a.all)
+    if a.korotki:
+        n, m = korotki(an)
+        json.dump(an, open(ACACHE, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+        print(f'короткі посилання: розкрито {n}, PDF сайту суду отримали {m} анонсів', file=sys.stderr)
     t_by_file = {fname(x['url']): x for x in tree}
-    an_by_file = {}
-    for x in an:
+    t_by_url = {norm(x['url']): x for x in tree}
+    an_by_file = {}     # один PDF у кількох анонсах — дата першого: пізніші лише посилаються на нього або повторюють
+    for x in sorted(an, key=lambda x: iso(x['data']) or '9999'):
         for u in x.get('pdf', []):
-            an_by_file.setdefault(fname(u), x)
+            an_by_file.setdefault(norm(u), x)       # повна адреса: назва файла буває однакова в різних оглядів
     rows, used = [], set()
-    z_pdf = {i: an_by_file.get(fname(it['dzherelo'])) for i, it in enumerate(cat) if it.get('dzherelo')}
+    z_pdf = {i: an_by_file.get(norm(it['dzherelo'])) for i, it in enumerate(cat) if it.get('dzherelo')}
     z_nazvy = za_nazvoiu(cat, an, {i: iso(x['data']) for i, x in z_pdf.items() if x and iso(x['data'])})
     for i, it in enumerate(cat):
         f = fname(it['dzherelo']) if it.get('dzherelo') else None
-        t = t_by_file.get(f) if f else None
+        t = (t_by_url.get(norm(it['dzherelo'])) or t_by_file.get(f)) if f else None
         z = z_pdf.get(i) or z_nazvy.get(i)
         if f:
             used.add(f)

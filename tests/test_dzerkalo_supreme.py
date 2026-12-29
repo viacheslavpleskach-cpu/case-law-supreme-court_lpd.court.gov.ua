@@ -39,6 +39,20 @@ class Dzerkalo(unittest.TestCase):
         self.assertEqual(rows[0]['dzerkalo_pdf'], PDF + 'Novyi.pdf')
         self.assertEqual(inshi, [])          # новий дайджест — не «додатковий файл», якого немає в lpd
 
+    def test_pdf_u_kilkokh_anonsakh_persha_data(self):
+        pizniishyi = {'url': 'https://supreme.court.gov.ua/a/3/', 'nid': '3', 'nazva': 'Інший', 'data': '29 вересня 2027, 10:00', 'pdf': [PDF + 'Staryi.pdf']}
+        with mock.patch.object(sys.modules[__name__], 'ANONSY', [pizniishyi] + ANONSY):
+            rows, _ = self.zapusk(LPD)
+        self.assertEqual(rows[1]['data_publikatsii'], '2026-12-04')
+
+    def test_odnakova_nazva_faila_rizni_adresy(self):
+        inshe = 'https://supreme.court.gov.ua/userfiles/media/'
+        cat = [{**STARYI, 'id': 'n', 'nazva': 'Огляд до 2025', 'dzherelo': PDF + 'X.pdf'}, {**STARYI, 'id': 's', 'nazva': 'Огляд', 'dzherelo': inshe + 'X.pdf'}]
+        an = [{**ANONSY[0], 'data': '07 липня 2025, 16:54', 'pdf': [PDF + 'X.pdf']}, {**ANONSY[1], 'data': '07 липня 2022, 12:30', 'pdf': [inshe + 'X.pdf']}]
+        with mock.patch.object(D, 'dajdzhesty', lambda: (cat, 0)), mock.patch.object(sys.modules[__name__], 'ANONSY', an):
+            rows, _ = self.zapusk(None)
+        self.assertEqual([r['data_publikatsii'] for r in rows], ['2025-07-07', '2022-07-07'])
+
     def test_bez_pereliku_lpd_lyshe_katalog(self):
         rows, inshi = self.zapusk(None)
         self.assertEqual([r['id'] for r in rows], ['aa'])
@@ -80,6 +94,24 @@ class ZaNazvoiu(unittest.TestCase):
         self.assertEqual(self.zbih([n], [(n, '20 травня 2023, 10:00')], {}), {})             # раніше за кінець періоду
         self.assertEqual(self.zbih([n], [(n, '07 липня 2023, 10:00')], {0: '2023-07-05'}), {})  # дата вже є за PDF
         self.assertEqual(self.zbih([n], [(n, '07 липня 2023, 10:00')], {}), {0: '07 липня 2023, 10:00'})
+
+
+class KorotkiPosylannia(unittest.TestCase):
+    STORINKY = {
+        'odne': '<a href="https://is.gd/a">x</a> <a href="https://supreme.court.gov.ua/analiz/">y</a>',
+        'dva': '<a href="https://cutt.ly/b">x</a> <a href="https://cutt.ly/c">y</a>',
+        'zhadka': '<a href="https://bit.ly/d">сам огляд</a> <a href="https://cutt.ly/b">інший огляд</a>',
+        'chuzhe': '<a href="https://is.gd/e">x</a>'}
+    KUDY = {'https://is.gd/a': PDF + 'A.pdf?fbclid=1', 'https://cutt.ly/b': PDF + 'B.pdf', 'https://cutt.ly/c': PDF + 'C.pdf',
+            'https://is.gd/e': 'https://example.com/court.gov.ua/E.pdf'}
+
+    def test_korotki(self):
+        an = [{'url': k, 'pdf': []} for k in self.STORINKY] + [{'url': 'ie', 'pdf': [PDF + 'Z.pdf']}]
+        zapyty = []
+        kudy = lambda u: (zapyty.append(u), self.KUDY.get(u))[1]
+        self.assertEqual(D.korotki(an, self.STORINKY.get, kudy, 0), (4, 2))
+        self.assertEqual([x['pdf'] for x in an], [[PDF + 'A.pdf'], [PDF + 'B.pdf', PDF + 'C.pdf'], [], [], [PDF + 'Z.pdf']])
+        self.assertFalse([u for u in zapyty if 'bit.ly' in u])      # сервісів поза KOROTKI не запитує
 
 
 if __name__ == '__main__':
