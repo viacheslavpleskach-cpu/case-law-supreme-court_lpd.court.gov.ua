@@ -109,7 +109,8 @@ class KorotkiPosylannia(unittest.TestCase):
         an = [{'url': k, 'pdf': []} for k in self.STORINKY] + [{'url': 'ie', 'pdf': [PDF + 'Z.pdf']}]
         zapyty = []
         kudy = lambda u: (zapyty.append(u), self.KUDY.get(u))[1]
-        self.assertEqual(D.korotki(an, self.STORINKY.get, kudy, 0), (4, 2))
+        with mock.patch.object(D, 'KOROTKI', ('cutt.ly', 'is.gd')):
+            self.assertEqual(D.korotki(an, self.STORINKY.get, kudy, 0), (4, 2))
         self.assertEqual([x['pdf'] for x in an], [[PDF + 'A.pdf'], [PDF + 'B.pdf', PDF + 'C.pdf'], [], [], [PDF + 'Z.pdf']])
         self.assertFalse([u for u in zapyty if 'bit.ly' in u])      # сервісів поза KOROTKI не запитує
 

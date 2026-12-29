@@ -40,7 +40,7 @@ ACACHE = os.path.join(ROOT, 'cache', 'anons.json')
 KATALOG = os.path.join(ROOT, 'dajdzhesty', 'katalog.json')
 RAW = os.path.join(ROOT, 'cache', 'raw_latest.json.gz')
 SLUZHBY = ('bit.ly', 'cutt.ly', 'is.gd', 'rb.gy')
-KOROTKI = ('cutt.ly', 'is.gd')        # лише сервіси, запити до яких дозволив власник (29.12.2026)
+KOROTKI = SLUZHBY        # сервіси, разові запити до яких дозволив власник (29.12.2026: cutt.ly, is.gd, далі bit.ly, rb.gy)
 LPD_PDF = 'https://lpd-api-prod.court.gov.ua/api/v1/digest/file/'
 
 
