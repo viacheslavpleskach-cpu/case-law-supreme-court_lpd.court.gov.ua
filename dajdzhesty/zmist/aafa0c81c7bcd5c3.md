@@ -1,6 +1,6 @@
 # Огляд рішень Європейського суду з прав людини (січень 2025 року)
 
-- Суд / тип: ЄСПЛ, періодичний (73 с.)
+- Суд / тип: ЄСПЛ, періодичний (73 с.); оприлюднено 2025-05-02
 - PDF: https://lpd-api-prod.court.gov.ua/api/v1/digest/file/aafa0c81c7bcd5c3 · джерело: https://court.gov.ua/storage/portal/supreme/ogliady/Oglyad_ESPL_01_2025.pdf
 - Теми на сайті: —
 - Текст: `dajdzhesty/tekst/aafa0c81c7bcd5c3.txt.gz` (сторінки розділені символом \f)
