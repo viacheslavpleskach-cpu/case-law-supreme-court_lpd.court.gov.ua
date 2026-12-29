@@ -2,7 +2,7 @@
 
 Автор: В'ячеслав Плескач. Згенеровано `scripts/digest_sync.py` з lpd.court.gov.ua.
 
-Усього: 904 документів — тематичних 309, періодичних 595.
+Усього: 906 документів — тематичних 309, періодичних 597.
 
 Як шукати:
 - за темою — розділи нижче (теми сайту); у кожному розділі — назви дайджестів, далі файл розділу з короткими змістами;
@@ -36,9 +36,18 @@
 - Дайджест правових позицій Великої Палати Верховного Суду у справах, у яких ВП ВС відступила від висновків щодо застосування норм права у подібних правовідносинах, викладених в раніше ухвалених рішеннях ВСУ або ВП ВС, чи підтвердила їх (2018 - 2020 роки) (111 с.) — [зміст](zmist/60f19667b39fa168.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/Daidjest_vidstupiv.pdf)
 - Позачерговий дайджест судової практики Великої Палати Верховного Суду №3 (Відступ від правової позиції Великої Палати щодо визначення юрисдикції спорів з державним реєстратором) (69 с.) — [зміст](zmist/6ab540ac18c74d9b.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Dajdjest_2018_12_10.pdf)
 
-### Міжюрисдикційні дайджести судової практики Верховного Суду (18)
+### Міжюрисдикційні дайджести судової практики Верховного Суду (20)
 
 Короткий зміст кожного: [tematychni/02_Міжюрисдикційні_дайджести_судової_практики_Верховн.md](tematychni/02_Міжюрисдикційні_дайджести_судової_практики_Верховн.md)
+
+**Інші дайджести**
+- Дайджест судової практики Верховного Суду щодо електронних доказів (2028 рік - серпень 2026 року) (53 с., оприлюднено 2026-11-18) — [зміст](zmist/7a32a1e9c5111605.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Daigest_elekr_dokazu.pdf)
+- Огляд судової практики Верховного Суду щодо доказів і доказування в господарському та цивільному судочинстві (2018 рік – вересень 2026 року) (44 с., оприлюднено 2026-09-23) — [зміст](zmist/728e528d7ee21b63.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Oglyad_VS_dokazu_dokazyvan_2018_09_2026.pdf)
+- Дайджест судової практики Верховного Суду у справах, пов'язаних з війною (лютий 2022 рік - вересень 2024 року) (159 с., оприлюднено 2024-09-26) — [зміст](zmist/bcd2d59796e4ad2f.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Daigest_sud_prakt_VS_spravi_vijna.pdf)
+- Дайджест судової практики Верховного Суду щодо вирішення спорів у сфері публічних закупівель (131 с., оприлюднено 2024-09-03) — [зміст](zmist/21393aca506dc8a2.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Daidgest_publ_zakypivli.pdf)
+- Дайджест судової практики Верховного Суду у справах, пов’язаних із визнанням арбітражних угод, визнанням та наданням дозволу на виконання рішень міжнародного комерційного арбітражу (січень 2018 року - червень 2023 року) (238 с.) — [зміст](zmist/ee14731f8540ef8e.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Supreme_Court_Digest_On_Arbitration_2023_UA.pdf)
+- Дайджест практики Верховного Суду у справах, пов’язаних з наданням житлово-комунальних послуг (2018–2020 рр.) (113 с.) — [зміст](zmist/6aed62ddc721b642.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Daidzhest_2018_2020.pdf)
+- Дайджест судової практики Верховного Суду у справах зі спорів, що виникають із трудових відносин (17.01.2018 - 02.01.2020) (286 с.) — [зміст](zmist/56ff4ea1d260b49c.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Dajdzhest_trudovi_vidnosyny.pdf)
 
 **Договірні та господарські правовідносини**
 - Дайджест судової практики Верховного Суду щодо застосування форс-мажорних обставин як підстави для звільнення від відповідальності за порушення зобов’язань (2018 рік – травень 2025 року) (72 с., оприлюднено 2025-10-23) — [зміст](zmist/3739ffea26b8bb3b.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Daigest_VS_fors_mazhor.pdf)
@@ -53,13 +62,6 @@
 **Адміністративні правовідносини**
 - Дайджест судової практики Верховного Суду у спорах щодо громадянства (2018 – 2024 роки) (31 с., оприлюднено 2025-04-24) — [зміст](zmist/ce8798c43dbec590.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Dajidges_VS_gromadyanstvo_2018_2024.pdf)
 - Дайджест судової практики Верховного Суду у справах про доступ до публічної інформації (75 с., оприлюднено 2024-02-29) — [зміст](zmist/8df6ded654601011.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Daidgest_pybl_info_VS.pdf)
-
-**Інші дайджести**
-- Дайджест судової практики Верховного Суду у справах, пов'язаних з війною (лютий 2022 рік - вересень 2024 року) (159 с., оприлюднено 2024-09-26) — [зміст](zmist/bcd2d59796e4ad2f.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Daigest_sud_prakt_VS_spravi_vijna.pdf)
-- Дайджест судової практики Верховного Суду щодо вирішення спорів у сфері публічних закупівель (131 с., оприлюднено 2024-09-03) — [зміст](zmist/21393aca506dc8a2.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Daidgest_publ_zakypivli.pdf)
-- Дайджест судової практики Верховного Суду у справах, пов’язаних із визнанням арбітражних угод, визнанням та наданням дозволу на виконання рішень міжнародного комерційного арбітражу (січень 2018 року - червень 2023 року) (238 с.) — [зміст](zmist/ee14731f8540ef8e.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Supreme_Court_Digest_On_Arbitration_2023_UA.pdf)
-- Дайджест практики Верховного Суду у справах, пов’язаних з наданням житлово-комунальних послуг (2018–2020 рр.) (113 с.) — [зміст](zmist/6aed62ddc721b642.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Daidzhest_2018_2020.pdf)
-- Дайджест судової практики Верховного Суду у справах зі спорів, що виникають із трудових відносин (17.01.2018 - 02.01.2020) (286 с.) — [зміст](zmist/56ff4ea1d260b49c.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Dajdzhest_trudovi_vidnosyny.pdf)
 
 **Цивільні правовідносини**
 - Дайджест судової практики Верховного Суду щодо відшкодування шкоди, завданої громадянинові незаконними діями органів, що здійснюють оперативно-розшукову діяльність, органів досудового розслідування, прокуратури та суду (2018 рік - жовтень 2023 року) (58 с., оприлюднено 2024-02-26) — [зміст](zmist/71ec4d1e0b5832e4.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Daijest_vidshk_skoda_nezak_dii_2018_2023_fin.pdf)
@@ -571,7 +573,7 @@
 **Практика ЄСПЛ за окремими темами / Свобода вираження поглядів**
 - Огляд практики Європейського суду з прав людини у справах, які стосуються втручання у право на свободу вираження поглядів, закріплене у статті 10 Конвенції про захист прав людини і основоположних свобод (69 с.) — [зміст](zmist/e781298ea0e4505d.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/Oglyad_st_10.pdf)
 
-### Без рубрики на сайті (27)
+### Без рубрики на сайті (25)
 
 Короткий зміст кожного: [tematychni/08_Без_рубрики_на_сайті.md](tematychni/08_Без_рубрики_на_сайті.md)
 
@@ -584,22 +586,11 @@
 - Збірник тематичних оглядів судової практики Касаційного кримінального суду у складі Верховного Суду № 1 (314 с.) — [зміст](zmist/3b3a9aad0dc2f244.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Zbirnik_02_10_2026.pdf)
 - Огляд судової практики Касаційного кримінального суду у складі Верховного Суду щодо проведення огляду та обшуку (актуальна практика) (67 с.) — [зміст](zmist/1ae50320b39aa4b3.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Oglyad_KKS_%20oglyad_obshuk_2020_2026.pdf)
 
-**Велика Палата**
-- Дайджест судової практики Верховного Суду щодо електронних доказів (2028 рік - серпень 2026 року) (53 с., оприлюднено 2026-11-18) — [зміст](zmist/7a32a1e9c5111605.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Daigest_elekr_dokazu.pdf)
-
 **КЦС**
 - Огляд судової практики щодо вирішення цивільних спорів, пов’язаних із реалізацією прав і гарантій військовослужбовців, ветеранів війни та членів їх сімей (коментований) (97 с., оприлюднено 2026-10-20) — [зміст](zmist/061d518787fb4a1d.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Oglyad_KCS_Tcuv_sporu_viiskovosl_veteranu_viinu.pdf)
 - Огляд практики Касаційного цивільного суду у складі Верховного Суду щодо спорів у справах за участю осіб з інвалідністю (51 с., оприлюднено 2022-07-13) — [зміст](zmist/4302d1afdfa0da21.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_KCS_inval.pdf)
 - Огляд судової практики Касаційного цивільного суду у складі Верховного Суду у справах зі спорів, що виникають у сфері охорони здоров'я (лютий 2018 року - липень 2021 року) (62 с., оприлюднено 2021-12-28) — [зміст](zmist/19be98d966314c15.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/2021_12_ohorona_zdor.pdf)
 - Огляд судової практики Касаційного цивільного суду у складі Верховного Суду у справах про захист гідності, честі та ділової репутації (55 с.) — [зміст](zmist/181eb77a1d2b3753.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Ogliad_KCS.pdf)
-
-**КГС**
-- Огляд судової практики Верховного Суду щодо доказів і доказування в господарському та цивільному судочинстві (2018 рік – вересень 2026 року) (44 с., оприлюднено 2026-09-23) — [зміст](zmist/728e528d7ee21b63.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Oglyad_VS_dokazu_dokazyvan_2018_09_2026.pdf)
-- Review of Case Law of the Commercial Cassation Court within the Supreme Court in Cases Concerning the Protection of Intellectual Property Rights in the Context of the Case Law of the Court of Justice of the European Union (41 с.) — [зміст](zmist/d0f8dce610caab59.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Oglyad_KGS_zahust_prav_IntVlasn_angl.pdf)
-- Огляд судової практики Касаційного кримінального суду у складі Верховного Суду в провадженнях про кримінальні правопорушення у сфері господарської діяльності (94 с.) — [зміст](zmist/17f1af56fcf469a9.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_KKS_zloch_gosp_dijal_1.pdf)
-- Огляд практики застосування Верховним Судом Закону України «Про судовий збір» у господарських справах (червень 2021 року - травень 2022 року) (70 с.) — [зміст](zmist/6bdc6b9804ec18ad.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/2022_10_05_Ogliad_KGS.pdf)
-- Огляд правових висновків ВС у складі судової палати для розгляду справ про банкрутсво КГС за липень - грудень 2021 року (62 с., оприлюднено 2022-07-05) — [зміст](zmist/9a7b1b8415f864f0.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/sud_pract/Oglyad_KGS_bankrytstvo_07_12_2021.pdf)
-- Аналітична довідка за результатами вивчення судової практики Верховного Суду стосовно визнання недійсними правочинів боржника, щодо якого відкрито провадження у справі про банкрутство (лютий 2022 року) (11 с.) — [зміст](zmist/8aff51d803ed5f6c.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Analitychna_dovidka_February_2022.pdf)
 
 **ЄСПЛ**
 - Стаття 3 (Заборона катування) (2 с.) — [зміст](zmist/man-6d9db677-78bd-4075-abaf-a7fb3bb7d890.md) · [PDF](https://lpd-api-prod.court.gov.ua/api/v1/digest/file/man-6d9db677-78bd-4075-abaf-a7fb3bb7d890)
@@ -613,6 +604,13 @@
 - Огляд судової практики Верховного Суду в адміністративних справах щодо соціального захисту сімей з дітьми в публічно-правових спорах (20 с.) — [зміст](zmist/f478d292342c380f.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Oglyad_KAS_2023_06_19.pdf)
 - Огляд судової практики об’єднаної палати Касаційного адміністративного суду у складі Верховного Суду (39 с.) — [зміст](zmist/e5359cc4338934e1.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/Ohliad_obiednana_palata.pdf)
 
+**КГС**
+- Review of Case Law of the Commercial Cassation Court within the Supreme Court in Cases Concerning the Protection of Intellectual Property Rights in the Context of the Case Law of the Court of Justice of the European Union (41 с.) — [зміст](zmist/d0f8dce610caab59.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/Oglyad_KGS_zahust_prav_IntVlasn_angl.pdf)
+- Огляд судової практики Касаційного кримінального суду у складі Верховного Суду в провадженнях про кримінальні правопорушення у сфері господарської діяльності (94 с.) — [зміст](zmist/17f1af56fcf469a9.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_KKS_zloch_gosp_dijal_1.pdf)
+- Огляд практики застосування Верховним Судом Закону України «Про судовий збір» у господарських справах (червень 2021 року - травень 2022 року) (70 с.) — [зміст](zmist/6bdc6b9804ec18ad.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/2022_10_05_Ogliad_KGS.pdf)
+- Огляд правових висновків ВС у складі судової палати для розгляду справ про банкрутсво КГС за липень - грудень 2021 року (62 с., оприлюднено 2022-07-05) — [зміст](zmist/9a7b1b8415f864f0.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/sud_pract/Oglyad_KGS_bankrytstvo_07_12_2021.pdf)
+- Аналітична довідка за результатами вивчення судової практики Верховного Суду стосовно визнання недійсними правочинів боржника, щодо якого відкрито провадження у справі про банкрутство (лютий 2022 року) (11 с.) — [зміст](zmist/8aff51d803ed5f6c.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Analitychna_dovidka_February_2022.pdf)
+
 **Суд ЄС**
 - Огляд практики Суду справедливості Європейського Союзу. Промислові зразки ЄС (59 с., оприлюднено 2025-11-05) — [зміст](zmist/22b0bf2a7045857f.md) · [PDF](https://court.gov.ua/storage/portal/supreme/ogliady/fiche_thematique_comunity_designs.pdf)
 
@@ -620,8 +618,8 @@
 
 - **Велика Палата** — 79 (2026: 5, 2025: 7, 2024: 10, 2023: 8, 2022: 7, 2021: 8, 2020: 11, 2019: 18, 2018: 5) → [periodychni/VP.md](periodychni/VP.md)
 - **КАС** — 81 (2026: 11, 2025: 14, 2024: 14, 2023: 12, 2022: 11, 2021: 13, 2020: 6) → [periodychni/KAS.md](periodychni/KAS.md)
-- **КГС** — 75 (2026: 11, 2025: 13, 2024: 12, 2023: 13, 2022: 6, 2021: 10, 2020: 10) → [periodychni/KGS.md](periodychni/KGS.md)
-- **ККС** — 109 (2026: 11, 2025: 14, 2024: 14, 2023: 14, 2022: 10, 2021: 14, 2020: 14, 2019: 18) → [periodychni/KKS.md](periodychni/KKS.md)
+- **КГС** — 76 (2026: 12, 2025: 13, 2024: 12, 2023: 13, 2022: 6, 2021: 10, 2020: 10) → [periodychni/KGS.md](periodychni/KGS.md)
+- **ККС** — 110 (2026: 12, 2025: 14, 2024: 14, 2023: 14, 2022: 10, 2021: 14, 2020: 14, 2019: 18) → [periodychni/KKS.md](periodychni/KKS.md)
 - **КЦС** — 96 (2026: 11, 2025: 15, 2024: 14, 2023: 16, 2022: 11, 2021: 15, 2020: 14) → [periodychni/KCS.md](periodychni/KCS.md)
 - **ЄСПЛ** — 137 (2026: 7, 2025: 12, 2024: 11, 2023: 11, 2022: 5, 2021: 11, 2020: 34, 2019: 46) → [periodychni/YESPL.md](periodychni/YESPL.md)
 - **Суд ЄС** — 18 (2025: 4, 2024: 9, 2023: 5) → [periodychni/SUD_YES.md](periodychni/SUD_YES.md)

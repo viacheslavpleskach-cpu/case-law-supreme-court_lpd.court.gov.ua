@@ -303,7 +303,7 @@
 
 ### Зведений дайджест судової практики Великої Палати Верховного Суду за 2023 рік (01.01.2023 - 31.12.2023)
 
-40 с. · [повний зміст](../zmist/172e3131647f9fed.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Zved_daidzhest_VP_2023.pdf) · позицій бази: 89
+40 с. · [повний зміст](../zmist/172e3131647f9fed.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Zved_daidzhest_VP_2023.pdf) · позицій бази: 90
 
 - 1. Справи, розглянуті з підстав існування виключної правової проблеми — с. 3
   - 1.1. Адміністративна юрисдикція — с. 3
@@ -325,7 +325,7 @@
 
 ### Дайджест судової практики Великої Палати Верховного Суду (01.11.2023 - 31.12.2023)
 
-73 с. · [повний зміст](../zmist/73ec3cd0bf2e345e.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Dajdgest_VP_VS_11_12_2023.pdf) · позицій бази: 48
+73 с. · [повний зміст](../zmist/73ec3cd0bf2e345e.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Dajdgest_VP_VS_11_12_2023.pdf) · позицій бази: 49
 
   - 1.1. Адміністративна юрисдикція — с. 4
 - 2. Справи, розглянуті з підстав необхідності відступу від висновку, викладеного в раніше ухваленому рішенні Верховного Суду — с. 7
@@ -734,7 +734,7 @@
 
 ### Дайджест судової практики Великої Палати Верховного Суду 2020/листопад-грудень (01.11.2020 – 31.12.2020)
 
-60 с. · [повний зміст](../zmist/60d1f92b7bcb8bc7.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Ogliad_VP_VS_11_12_2020.pdf) · позицій бази: 37
+60 с. · [повний зміст](../zmist/60d1f92b7bcb8bc7.md) · [PDF](https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/Ogliad_VP_VS_11_12_2020.pdf) · позицій бази: 38
 
 - 1. Справи, розглянуті з підстав існування виключної правової проблеми — с. 4
   - 1.1. Господарська юрисдикція — с. 4
