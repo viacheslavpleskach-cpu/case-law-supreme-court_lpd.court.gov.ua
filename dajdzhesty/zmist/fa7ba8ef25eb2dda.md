@@ -1,6 +1,6 @@
 # Огляд рішень Європейського суду з прав людини (квітень 2023 року)
 
-- Суд / тип: ЄСПЛ, періодичний (43 с.)
+- Суд / тип: ЄСПЛ, періодичний (43 с.); оприлюднено 2023-06-26
 - PDF: https://lpd-api-prod.court.gov.ua/api/v1/digest/file/fa7ba8ef25eb2dda · джерело: https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_ESPL_04_2023.pdf
 - Теми на сайті: —
 - Текст: `dajdzhesty/tekst/fa7ba8ef25eb2dda.txt.gz` (сторінки розділені символом \f)

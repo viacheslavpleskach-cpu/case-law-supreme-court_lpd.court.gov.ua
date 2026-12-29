@@ -1,6 +1,6 @@
 # Огляд судової практики Касаційного цивільного суду у складі Верховного Суду (актуальна практика) за жовтень 2023 року
 
-- Суд / тип: КЦС, періодичний (46 с.)
+- Суд / тип: КЦС, періодичний (46 с.); оприлюднено 2023-12-01
 - PDF: https://lpd-api-prod.court.gov.ua/api/v1/digest/file/d7dedbd302d16c4a · джерело: https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_KCS_10_2023.pdf
 - Теми на сайті: —
 - Текст: `dajdzhesty/tekst/d7dedbd302d16c4a.txt.gz` (сторінки розділені символом \f)

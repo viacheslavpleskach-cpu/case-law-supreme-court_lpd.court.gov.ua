@@ -1,6 +1,6 @@
 # Огляд судової практики Касаційного кримінального суду у складі Верховного Суду (актуальна судова практика) за серпень 2022 року
 
-- Суд / тип: ККС, періодичний (48 с.)
+- Суд / тип: ККС, періодичний (48 с.); оприлюднено 2022-09-22
 - PDF: https://lpd-api-prod.court.gov.ua/api/v1/digest/file/3e2867bfd2fbab0d · джерело: https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/2022_09_22_08_2022.pdf
 - Теми на сайті: —
 - Текст: `dajdzhesty/tekst/3e2867bfd2fbab0d.txt.gz` (сторінки розділені символом \f)

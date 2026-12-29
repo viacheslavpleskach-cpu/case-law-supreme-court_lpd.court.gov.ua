@@ -1,6 +1,6 @@
 # Огляд судової практики Касаційного господарського суду у складі Верховного Суду (актуальна практика) за липень 2023 року
 
-- Суд / тип: КГС, періодичний (53 с.)
+- Суд / тип: КГС, періодичний (53 с.); оприлюднено 2023-09-29
 - PDF: https://lpd-api-prod.court.gov.ua/api/v1/digest/file/e15f81ee2fabc19e · джерело: https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/Oglyad_KGS_07_2023.pdf
 - Теми на сайті: —
 - Текст: `dajdzhesty/tekst/e15f81ee2fabc19e.txt.gz` (сторінки розділені символом \f)

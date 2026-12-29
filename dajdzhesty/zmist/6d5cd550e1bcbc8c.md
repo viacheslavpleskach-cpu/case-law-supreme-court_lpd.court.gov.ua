@@ -1,6 +1,6 @@
 # Огляд судової практики Касаційного цивільного суду у складі Верховного Суду (актуальна практика) за травень 2022 року
 
-- Суд / тип: КЦС, періодичний (35 с.)
+- Суд / тип: КЦС, періодичний (35 с.); оприлюднено 2022-06-27
 - PDF: https://lpd-api-prod.court.gov.ua/api/v1/digest/file/6d5cd550e1bcbc8c · джерело: https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/sud_pract/Oglyad_KCS_05_2022.pdf
 - Теми на сайті: —
 - Текст: `dajdzhesty/tekst/6d5cd550e1bcbc8c.txt.gz` (сторінки розділені символом \f)

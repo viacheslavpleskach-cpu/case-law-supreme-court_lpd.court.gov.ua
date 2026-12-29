@@ -1,6 +1,6 @@
 # Огляд рішень Європейського суду з прав людини (квітень - травень 2022 року)
 
-- Суд / тип: ЄСПЛ, періодичний (87 с.)
+- Суд / тип: ЄСПЛ, періодичний (87 с.); оприлюднено 2022-08-16
 - PDF: https://lpd-api-prod.court.gov.ua/api/v1/digest/file/bf56fc658cec82cb · джерело: https://supreme.court.gov.ua/userfiles/media/new_folder_for_uploads/supreme/ogliady/ESPL_04_05_2022.pdf
 - Теми на сайті: Огляди рішень Європейського суду з прав людини / Періодичні огляди
 - Текст: `dajdzhesty/tekst/bf56fc658cec82cb.txt.gz` (сторінки розділені символом \f)
